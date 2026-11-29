@@ -1,6 +1,6 @@
 # Škola
 
-Tento repozitář je web na GitHub Pages. Je to kolekce rozkliknutelných interaktivních testů, studijních materiálů a PDF, které vytvářejí relace Claude. Je to čisté HTML, CSS a JavaScript bez sestavování, takže funguje bez Claude a bez jakéhokoli nástroje.
+Tento repozitář je web na GitHub Pages. Je to kolekce rozkliknutelných interaktivních testů, studijních materiálů a PDF napsaná jako čisté HTML, CSS a JavaScript bez sestavování.
 
 Web je na https://n041m.github.io/skola-pages/.
 
