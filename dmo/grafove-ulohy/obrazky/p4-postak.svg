@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 307" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16">
+  <style>
+    .ink { fill: #1a1f27; } .ink2 { fill: #4b5563; } .bg { fill: #ffffff; stroke: #d3d9e2; }
+    .e { stroke: #4b5563; } .hl { stroke: #1f56b8; } .hl2 { stroke: #1f6b47; } .dup { stroke: #b3261e; } .faint { stroke: #c4cbd6; } .hl4 { stroke: #8a6d00; } .hl5 { stroke: #6b3fa0; }
+    .ah { fill: #4b5563; } .ahhl { fill: #1f56b8; } .ahhl2 { fill: #1f6b47; } .ahdup { fill: #b3261e; } .ahfaint { fill: #c4cbd6; } .ahhl4 { fill: #8a6d00; } .ahhl5 { fill: #6b3fa0; }
+    .n { fill: #ffffff; stroke: #1a1f27; } .c1 { fill: #e6eefb; stroke: #1f56b8; } .c2 { fill: #e3f1e6; stroke: #1f6b47; }
+    .c3 { fill: #fbe7e5; stroke: #b3261e; } .c4 { fill: #fdf0a0; stroke: #8a6d00; }
+    .t1 { fill: #1f56b8; } .t2 { fill: #1f6b47; } .t3 { fill: #b3261e; } .t4 { fill: #8a6d00; }
+    @media (prefers-color-scheme: dark) {
+      .ink { fill: #e9ecf1; } .ink2 { fill: #aab2bf; } .bg { fill: #1a1f26; stroke: #333b47; }
+      .e { stroke: #aab2bf; } .hl { stroke: #8db4ff; } .hl2 { stroke: #7fd4a5; } .dup { stroke: #ff9a92; } .faint { stroke: #3a424e; } .hl4 { stroke: #e8d27a; } .hl5 { stroke: #c4a7f0; }
+      .ah { fill: #aab2bf; } .ahhl { fill: #8db4ff; } .ahhl2 { fill: #7fd4a5; } .ahdup { fill: #ff9a92; } .ahfaint { fill: #3a424e; } .ahhl4 { fill: #e8d27a; } .ahhl5 { fill: #c4a7f0; }
+      .n { fill: #1a1f26; stroke: #e9ecf1; } .c1 { fill: #232d3f; stroke: #8db4ff; } .c2 { fill: #1c3328; stroke: #7fd4a5; }
+      .c3 { fill: #3d2220; stroke: #ff9a92; } .c4 { fill: #4d4416; stroke: #e8d27a; }
+      .t1 { fill: #8db4ff; } .t2 { fill: #7fd4a5; } .t3 { fill: #ff9a92; } .t4 { fill: #e8d27a; }
+    }
+  </style>
+
+<line class="e" stroke-width="1.6" x1="34.0" y1="76.1" x2="134.0" y2="62.6"/>
+<line class="e" stroke-width="1.6" x1="134.0" y1="62.6" x2="218.2" y2="34.0"/>
+<line class="e" stroke-width="1.6" x1="218.2" y1="34.0" x2="233.2" y2="132.5"/>
+<line class="e" stroke-width="1.6" x1="34.0" y1="76.1" x2="77.6" y2="175.3"/>
+<line class="e" stroke-width="1.6" x1="134.0" y1="62.6" x2="77.6" y2="175.3"/>
+<line class="e" stroke-width="1.6" x1="134.0" y1="62.6" x2="161.8" y2="189.6"/>
+<line class="e" stroke-width="1.6" x1="77.6" y1="175.3" x2="161.8" y2="189.6"/>
+<line class="e" stroke-width="1.6" x1="77.6" y1="175.3" x2="147.5" y2="273.1"/>
+<line class="e" stroke-width="1.6" x1="161.8" y1="189.6" x2="147.5" y2="273.1"/>
+<line class="e" stroke-width="1.6" x1="161.8" y1="189.6" x2="233.2" y2="132.5"/>
+<line class="e" stroke-width="1.6" x1="161.8" y1="189.6" x2="303.9" y2="189.6"/>
+<line class="e" stroke-width="1.6" x1="233.2" y1="132.5" x2="303.2" y2="62.6"/>
+<line class="e" stroke-width="1.6" x1="233.2" y1="132.5" x2="303.9" y2="189.6"/>
+<line class="e" stroke-width="1.6" x1="233.2" y1="132.5" x2="431.7" y2="76.1"/>
+<line class="e" stroke-width="1.6" x1="303.2" y1="62.6" x2="431.7" y2="76.1"/>
+<line class="e" stroke-width="1.6" x1="303.2" y1="62.6" x2="446.0" y2="175.3"/>
+<line class="e" stroke-width="1.6" x1="431.7" y1="76.1" x2="446.0" y2="175.3"/>
+<line class="e" stroke-width="1.6" x1="303.2" y1="62.6" x2="388.9" y2="232.5"/>
+<line class="e" stroke-width="1.6" x1="303.9" y1="189.6" x2="388.9" y2="232.5"/>
+<line class="e" stroke-width="1.6" x1="147.5" y1="273.1" x2="303.9" y2="189.6"/>
+<line class="e" stroke-width="1.6" x1="147.5" y1="273.1" x2="388.9" y2="232.5"/>
+<path class="dup" fill="none" stroke-width="2.6" stroke-dasharray="7 5" d="M233.2,132.5 Q248.5,185.9 303.9,189.6"/>
+<path class="dup" fill="none" stroke-width="2.6" stroke-dasharray="7 5" d="M303.9,189.6 Q332.0,239.6 388.9,232.5"/>
+<path class="dup" fill="none" stroke-width="2.6" stroke-dasharray="7 5" d="M161.8,189.6 Q217.5,186.0 233.2,132.5"/>
+<path class="dup" fill="none" stroke-width="2.6" stroke-dasharray="7 5" d="M233.2,132.5 Q290.8,120.2 303.2,62.6"/>
+<path class="dup" fill="none" stroke-width="2.6" stroke-dasharray="7 5" d="M303.2,62.6 Q364.1,101.2 431.7,76.1"/>
+<rect class="bg" stroke-width="1" x="75.5" y="59.8" width="17" height="19"/>
+<text class="ink2" x="84.0" y="74.3" text-anchor="middle" font-size="14">5</text>
+<rect class="bg" stroke-width="1" x="167.6" y="38.8" width="17" height="19"/>
+<text class="ink2" x="176.1" y="53.3" text-anchor="middle" font-size="14">1</text>
+<rect class="bg" stroke-width="1" x="217.2" y="73.7" width="17" height="19"/>
+<text class="ink2" x="225.7" y="88.2" text-anchor="middle" font-size="14">1</text>
+<rect class="bg" stroke-width="1" x="47.3" y="116.2" width="17" height="19"/>
+<text class="ink2" x="55.8" y="130.7" text-anchor="middle" font-size="14">7</text>
+<rect class="bg" stroke-width="1" x="97.3" y="109.5" width="17" height="19"/>
+<text class="ink2" x="105.8" y="124.0" text-anchor="middle" font-size="14">4</text>
+<rect class="bg" stroke-width="1" x="139.4" y="116.6" width="17" height="19"/>
+<text class="ink2" x="147.9" y="131.1" text-anchor="middle" font-size="14">4</text>
+<rect class="bg" stroke-width="1" x="111.2" y="173.0" width="17" height="19"/>
+<text class="ink2" x="119.7" y="187.5" text-anchor="middle" font-size="14">2</text>
+<rect class="bg" stroke-width="1" x="104.1" y="214.7" width="17" height="19"/>
+<text class="ink2" x="112.6" y="229.2" text-anchor="middle" font-size="14">2</text>
+<rect class="bg" stroke-width="1" x="146.2" y="221.9" width="17" height="19"/>
+<text class="ink2" x="154.7" y="236.4" text-anchor="middle" font-size="14">1</text>
+<rect class="bg" stroke-width="1" x="189.0" y="151.6" width="17" height="19"/>
+<text class="ink2" x="197.5" y="166.1" text-anchor="middle" font-size="14">2</text>
+<rect class="bg" stroke-width="1" x="224.4" y="180.1" width="17" height="19"/>
+<text class="ink2" x="232.9" y="194.6" text-anchor="middle" font-size="14">4</text>
+<rect class="bg" stroke-width="1" x="259.7" y="88.0" width="17" height="19"/>
+<text class="ink2" x="268.2" y="102.5" text-anchor="middle" font-size="14">1</text>
+<rect class="bg" stroke-width="1" x="260.1" y="151.6" width="17" height="19"/>
+<text class="ink2" x="268.6" y="166.1" text-anchor="middle" font-size="14">1</text>
+<rect class="bg" stroke-width="1" x="324.0" y="94.8" width="17" height="19"/>
+<text class="ink2" x="332.5" y="109.3" text-anchor="middle" font-size="14">4</text>
+<rect class="bg" stroke-width="1" x="358.9" y="59.8" width="17" height="19"/>
+<text class="ink2" x="367.4" y="74.3" text-anchor="middle" font-size="14">1</text>
+<rect class="bg" stroke-width="1" x="366.1" y="109.5" width="17" height="19"/>
+<text class="ink2" x="374.6" y="124.0" text-anchor="middle" font-size="14">1</text>
+<rect class="bg" stroke-width="1" x="430.4" y="116.2" width="17" height="19"/>
+<text class="ink2" x="438.9" y="130.7" text-anchor="middle" font-size="14">2</text>
+<rect class="bg" stroke-width="1" x="337.5" y="138.0" width="17" height="19"/>
+<text class="ink2" x="346.0" y="152.5" text-anchor="middle" font-size="14">4</text>
+<rect class="bg" stroke-width="1" x="337.9" y="201.6" width="17" height="19"/>
+<text class="ink2" x="346.4" y="216.1" text-anchor="middle" font-size="14">1</text>
+<rect class="bg" stroke-width="1" x="217.2" y="221.9" width="17" height="19"/>
+<text class="ink2" x="225.7" y="236.4" text-anchor="middle" font-size="14">2</text>
+<rect class="bg" stroke-width="1" x="259.7" y="243.3" width="17" height="19"/>
+<text class="ink2" x="268.2" y="257.8" text-anchor="middle" font-size="14">6</text>
+<circle class="n" stroke-width="1.8" cx="218.2" cy="34.0" r="15"/>
+<text class="ink" x="218.2" y="39.5" text-anchor="middle" font-weight="700" font-size="16">b</text>
+<circle class="n" stroke-width="1.8" cx="34.0" cy="76.1" r="15"/>
+<text class="ink" x="34.0" y="81.6" text-anchor="middle" font-weight="700" font-size="16">k</text>
+<circle class="n" stroke-width="1.8" cx="134.0" cy="62.6" r="15"/>
+<text class="ink" x="134.0" y="68.1" text-anchor="middle" font-weight="700" font-size="16">a</text>
+<circle class="n" stroke-width="1.8" cx="303.2" cy="62.6" r="15"/>
+<text class="ink" x="303.2" y="68.1" text-anchor="middle" font-weight="700" font-size="16">c</text>
+<circle class="c3" stroke-width="1.8" cx="431.7" cy="76.1" r="15"/>
+<text class="ink" x="431.7" y="81.6" text-anchor="middle" font-weight="700" font-size="16">l</text>
+<circle class="c3" stroke-width="1.8" cx="233.2" cy="132.5" r="15"/>
+<text class="ink" x="233.2" y="138.0" text-anchor="middle" font-weight="700" font-size="16">f</text>
+<circle class="n" stroke-width="1.8" cx="77.6" cy="175.3" r="15"/>
+<text class="ink" x="77.6" y="180.8" text-anchor="middle" font-weight="700" font-size="16">j</text>
+<circle class="c3" stroke-width="1.8" cx="161.8" cy="189.6" r="15"/>
+<text class="ink" x="161.8" y="195.1" text-anchor="middle" font-weight="700" font-size="16">i</text>
+<circle class="n" stroke-width="1.8" cx="303.9" cy="189.6" r="15"/>
+<text class="ink" x="303.9" y="195.1" text-anchor="middle" font-weight="700" font-size="16">e</text>
+<circle class="n" stroke-width="1.8" cx="446.0" cy="175.3" r="15"/>
+<text class="ink" x="446.0" y="180.8" text-anchor="middle" font-weight="700" font-size="16">d</text>
+<circle class="c3" stroke-width="1.8" cx="388.9" cy="232.5" r="15"/>
+<text class="ink" x="388.9" y="238.0" text-anchor="middle" font-weight="700" font-size="16">g</text>
+<circle class="n" stroke-width="1.8" cx="147.5" cy="273.1" r="15"/>
+<text class="ink" x="147.5" y="278.6" text-anchor="middle" font-weight="700" font-size="16">h</text>
+</svg>

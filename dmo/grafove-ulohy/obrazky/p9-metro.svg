@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 285" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16">
+  <style>
+    .ink { fill: #1a1f27; } .ink2 { fill: #4b5563; } .bg { fill: #ffffff; stroke: #d3d9e2; }
+    .e { stroke: #4b5563; } .hl { stroke: #1f56b8; } .hl2 { stroke: #1f6b47; } .dup { stroke: #b3261e; } .faint { stroke: #c4cbd6; } .hl4 { stroke: #8a6d00; } .hl5 { stroke: #6b3fa0; }
+    .ah { fill: #4b5563; } .ahhl { fill: #1f56b8; } .ahhl2 { fill: #1f6b47; } .ahdup { fill: #b3261e; } .ahfaint { fill: #c4cbd6; } .ahhl4 { fill: #8a6d00; } .ahhl5 { fill: #6b3fa0; }
+    .n { fill: #ffffff; stroke: #1a1f27; } .c1 { fill: #e6eefb; stroke: #1f56b8; } .c2 { fill: #e3f1e6; stroke: #1f6b47; }
+    .c3 { fill: #fbe7e5; stroke: #b3261e; } .c4 { fill: #fdf0a0; stroke: #8a6d00; }
+    .t1 { fill: #1f56b8; } .t2 { fill: #1f6b47; } .t3 { fill: #b3261e; } .t4 { fill: #8a6d00; }
+    @media (prefers-color-scheme: dark) {
+      .ink { fill: #e9ecf1; } .ink2 { fill: #aab2bf; } .bg { fill: #1a1f26; stroke: #333b47; }
+      .e { stroke: #aab2bf; } .hl { stroke: #8db4ff; } .hl2 { stroke: #7fd4a5; } .dup { stroke: #ff9a92; } .faint { stroke: #3a424e; } .hl4 { stroke: #e8d27a; } .hl5 { stroke: #c4a7f0; }
+      .ah { fill: #aab2bf; } .ahhl { fill: #8db4ff; } .ahhl2 { fill: #7fd4a5; } .ahdup { fill: #ff9a92; } .ahfaint { fill: #3a424e; } .ahhl4 { fill: #e8d27a; } .ahhl5 { fill: #c4a7f0; }
+      .n { fill: #1a1f26; stroke: #e9ecf1; } .c1 { fill: #232d3f; stroke: #8db4ff; } .c2 { fill: #1c3328; stroke: #7fd4a5; }
+      .c3 { fill: #3d2220; stroke: #ff9a92; } .c4 { fill: #4d4416; stroke: #e8d27a; }
+      .t1 { fill: #8db4ff; } .t2 { fill: #7fd4a5; } .t3 { fill: #ff9a92; } .t4 { fill: #e8d27a; }
+    }
+  </style>
+
+<line class="e" stroke-width="1.6" x1="123.9" y1="34.0" x2="275.6" y2="70.8"/>
+<line class="e" stroke-width="1.6" x1="123.9" y1="34.0" x2="34.0" y2="124.5"/>
+<line class="e" stroke-width="1.6" x1="34.0" y1="124.5" x2="275.6" y2="70.8"/>
+<line class="e" stroke-width="1.6" x1="275.6" y1="70.8" x2="428.5" y2="43.4"/>
+<line class="e" stroke-width="1.6" x1="428.5" y1="43.4" x2="437.3" y2="115.2"/>
+<line class="e" stroke-width="1.6" x1="213.2" y1="124.5" x2="437.3" y2="115.2"/>
+<line class="e" stroke-width="1.6" x1="275.6" y1="70.8" x2="284.9" y2="178.2"/>
+<line class="e" stroke-width="1.6" x1="34.0" y1="124.5" x2="123.9" y2="196.3"/>
+<line class="e" stroke-width="1.6" x1="123.9" y1="196.3" x2="213.2" y2="124.5"/>
+<line class="e" stroke-width="1.6" x1="123.9" y1="196.3" x2="284.9" y2="178.2"/>
+<line class="e" stroke-width="1.6" x1="213.2" y1="124.5" x2="284.9" y2="178.2"/>
+<line class="e" stroke-width="1.6" x1="284.9" y1="178.2" x2="437.3" y2="115.2"/>
+<line class="e" stroke-width="1.6" x1="284.9" y1="178.2" x2="446.0" y2="214.4"/>
+<line class="e" stroke-width="1.6" x1="284.9" y1="178.2" x2="311.8" y2="250.6"/>
+<line class="e" stroke-width="1.6" x1="311.8" y1="250.6" x2="446.0" y2="214.4"/>
+<circle class="n" stroke-width="1.8" cx="123.9" cy="34.0" r="17"/>
+<text class="ink" x="123.9" y="39.5" text-anchor="middle" font-weight="700" font-size="14">F</text>
+<circle class="n" stroke-width="1.8" cx="428.5" cy="43.4" r="17"/>
+<text class="ink" x="428.5" y="48.9" text-anchor="middle" font-weight="700" font-size="14">H</text>
+<circle class="n" stroke-width="1.8" cx="275.6" cy="70.8" r="17"/>
+<text class="ink" x="275.6" y="76.3" text-anchor="middle" font-weight="700" font-size="14">G</text>
+<circle class="n" stroke-width="1.8" cx="34.0" cy="124.5" r="17"/>
+<text class="ink" x="34.0" y="130.0" text-anchor="middle" font-weight="700" font-size="14">E</text>
+<circle class="n" stroke-width="1.8" cx="213.2" cy="124.5" r="17"/>
+<text class="ink" x="213.2" y="130.0" text-anchor="middle" font-weight="700" font-size="14">A</text>
+<circle class="n" stroke-width="1.8" cx="437.3" cy="115.2" r="17"/>
+<text class="ink" x="437.3" y="120.7" text-anchor="middle" font-weight="700" font-size="14">I</text>
+<circle class="n" stroke-width="1.8" cx="123.9" cy="196.3" r="17"/>
+<text class="ink" x="123.9" y="201.8" text-anchor="middle" font-weight="700" font-size="14">C</text>
+<circle class="c3" stroke-width="1.8" cx="284.9" cy="178.2" r="17"/>
+<text class="ink" x="284.9" y="183.7" text-anchor="middle" font-weight="700" font-size="14">XX</text>
+<circle class="c4" stroke-width="1.8" cx="446.0" cy="214.4" r="17"/>
+<text class="ink" x="446.0" y="219.9" text-anchor="middle" font-weight="700" font-size="14">B</text>
+<circle class="c4" stroke-width="1.8" cx="311.8" cy="250.6" r="17"/>
+<text class="ink" x="311.8" y="256.1" text-anchor="middle" font-weight="700" font-size="14">D</text>
+</svg>
