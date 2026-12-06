@@ -48,8 +48,8 @@ $z_t$ hodnota řady v čase $t$, $t = 1, 2, dots, n$. $hat(z)_t$ hodnota vypočt
 
 #sec([Očištění od kalendářních variací], navy)
 Měsíce mají různý počet dní, proto se měsíční hodnoty intervalové řady přepočítají na měsíc průměrné délky.
-#f[$ z_t^((0)) = z_t dot.c overline(k) / k_t $]
-$k_t$ = počet dní daného měsíce, $overline(k)$ = průměrný počet dní v měsíci = 365 ÷ 12 = 30,4167 (přestupný rok 366 ÷ 12 = 30,5).
+#f[$ z_t^((0)) = z_t dot.c overline(d) / d_t $]
+$d_t$ = počet dní daného měsíce, $overline(d)$ = průměrný počet dní v měsíci = 365 ÷ 12 = 30,4167 (přestupný rok 366 ÷ 12 = 30,5).
 #table(columns: (auto, 1fr, 1fr, 1fr), align: center, fill: (x, y) => if y == 0 or x == 0 { luma(225) },
   [dní v měsíci], [28], [30], [31],
   [násobí se], [1,0863], [1,0139], [0,9812],
@@ -64,9 +64,12 @@ $k_t$ = počet dní daného měsíce, $overline(k)$ = průměrný počet dní v 
   [druhá diference], [$Delta_t^((2)) = Delta_t - Delta_(t-1)$],
   [průměrný absolutní přírůstek], [$overline(Delta) = (z_n - z_1) \/ (n - 1)$],
   [průměrný koeficient růstu], [$overline(k) = root(n-1, z_n \/ z_1)$],
+  [průměrné tempo růstu v %], [$(overline(k) - 1) dot.c 100$],
 )
 Pro $t$ = 1 diference ani koeficient růstu neexistují, začíná se od $t$ = 2. \
-*Příklad:* $z_1$ = 20,5; $z_2$ = 24,6: $Delta_2$ = 24,6 − 20,5 = 4,1; $k_2$ = 24,6 ÷ 20,5 = 1,2, tedy růst o 20 %.
+*Příklad:* $z_1$ = 20,5; $z_2$ = 24,6: $Delta_2$ = 24,6 − 20,5 = 4,1; $k_2$ = 24,6 ÷ 20,5 = 1,2, tedy růst o 20 %. \
+*Příklad:* $z_1$ = 100, $z_4$ = 133,1: $overline(Delta)$ = 33,1 ÷ 3 = 11,03; $overline(k)$ = $root(3, "1,331")$ = 1,10, průměrné tempo růstu 10 %. \
+Stálé první diference ukazují na lineární trend, stálé druhé diference na kvadratický trend (parabolu).
 
 #sec([Složky časové řady], navy)
 #table(columns: (auto, 1fr, 1fr), fill: (x, y) => if y == 0 { luma(225) },
@@ -102,7 +105,7 @@ Průměr z $m$ sousedních hodnot, který se posouvá po řadě o jedno období.
 - Výpočtem se eliminuje sezónní a náhodná složka. Řada klouzavých průměrů obsahuje trendovou a cyklickou složku.
 - Lichá délka: prostý průměr $m$ hodnot kolem $t$. Sudá délka: centrovaný průměr, krajní hodnoty mají váhu $1/2$.
 - Na každém konci řady chybí $m \/ 2$ hodnot, u liché délky $(m - 1) \/ 2$.
-#f[$ m = 4: quad overline(z)_t = (1/2 z_(t-2) + z_(t-1) + z_t + z_(t+1) + 1/2 z_(t+2)) / 4 $]
+#f[$ m = 4: quad overline(z)_t = (1/2 z_(t-2) + z_(t-1) + z_t + z_(t+1) + 1/2 z_(t+2)) / 4 $ $ = (z_(t-2) + 2 z_(t-1) + 2 z_t + 2 z_(t+1) + z_(t+2)) / 8 $]
 *Příklad:* návštěvníci 2691, 6313, 9234, 2813, 3269. Pro Q3 2015 ($t$ = 3): (1345,5 + 6313 + 9234 + 2813 + 1634,5) ÷ 4 = 21 340 ÷ 4 = 5335.
 
 #sec([Lineární trend], teal)
@@ -132,13 +135,15 @@ Chyba modelu $e_t = z_t - hat(z)_t$.
 - ME nikdy není větší než MAE.
 - Vhodnější je model s nižšími hodnotami MAE a MSE.
 - MNČ dává nejmenší možné MSE. Nulové je jen tehdy, když model prochází všemi body.
+- V tabulce ANOVA regrese je MSE něco jiného: SSE dělené stupni volnosti, ne počtem pozorování.
 - Míry interpolační kvality hodnotí shodu s pozorovanými hodnotami, ne schopnost předpovídat budoucnost.
 
 #sec([Exponenciální vyrovnávání], teal)
-#f[$ hat(z)_t = alpha z_t + (1 - alpha) hat(z)_(t-1), quad 0 < alpha < 1 $]
+#f[$ hat(z)_t = w z_t + (1 - w) hat(z)_(t-1), quad 0 < w < 1, quad hat(z)_1 = z_1 $]
 - Váhy pozorování klesají směrem do minulosti. Nejnovější pozorování mají největší váhu.
 - Klasický dekompoziční model dává všem pozorováním stejnou váhu.
-- Větší $alpha$: rychlejší reakce na změny. Menší $alpha$: hladší vyrovnaná řada.
+- Větší $w$: rychlejší reakce na změny. Menší $w$: hladší vyrovnaná řada.
+*Příklad:* $w$ = 0,4, $z_1$ = 100, $z_2$ = 120: $hat(z)_1$ = 100, $hat(z)_2$ = 0,4 · 120 + 0,6 · 100 = 108.
 
 #colbreak()
 #sec([Multiplikativní dekompozice krok za krokem], slate)
@@ -152,6 +157,7 @@ Chyba modelu $e_t = z_t - hat(z)_t$.
   + *Predikce:* $hat(z)_t = T_t dot.c S_j$, cyklická složka se zanedbá (= 1). Q3 2020: $t$ = 20 + 3 = 23; $T_23$ = 5041,561 + 95,116 · 23 = 7229,229; $hat(z)_23$ = 7229,229 · 1,701 = 12 296,919.
 ]
 *Index času:* $t$ = (rok − první rok) · počet sezón + pořadí sezóny. Q3 2020: (2020 − 2015) · 4 + 3 = 23. \
+*Značení NS:* standardizovaný sezónní index se značí i NS. Příklad: $T_5$ = 140, NS = 0,80 → $hat(z)_5$ = 140 · 0,80 = 112. \
 *Aditivní model* má stejný postup s rozdíly místo podílů: sezónní složka = průměr ($z_t$ − klouzavý průměr), standardizace na součet 0, predikce $T_t + S_j$.
 
 #sec([Tvrzení ze selftestu], slate)
