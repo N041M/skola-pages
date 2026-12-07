@@ -39,6 +39,13 @@
   { text(fill: red, weight: "bold", title); linebreak(); body })
 #let q(body) = text(fill: tailc, weight: "bold", body)
 
+// Zkratky součtů čtverců a průměrných čtverců z tabulky ANOVA.
+#let SSM = $"SSM"$
+#let SSE = $"SSE"$
+#let SST = $"SST"$
+#let MSM = $"MSM"$
+#let MSE = $"MSE"$
+
 // Miniatury tabulek SPSS. Čárkovaný rámeček = dopočítat, plný červený rámeček = číst.
 #let mini(..args) = {
   set text(size: 0.82em)

@@ -8,12 +8,6 @@
 // Odstín pole říká, o jakém parametru úloha je.
 #let tints = (kor: barvy.modra, beta: barvy.zelena, model: barvy.zluta, rez: barvy.fialova)
 
-// Zkratky součtů čtverců a průměrných čtverců z tabulky ANOVA.
-#let SSM = $"SSM"$
-#let SSE = $"SSE"$
-#let SST = $"SST"$
-#let MSM = $"MSM"$
-#let MSE = $"MSE"$
 
 // Ikony hustot. Modrá plocha je kritický obor, červená čára hodnota TK.
 #let bell(mode, k: 1.96, tk: none, w: 30pt, h: 11pt) = {
