@@ -40,6 +40,8 @@ Studijní průvodce je soubor `studijni-pruvodce.md` a stránka `pruvodce.html` 
 
 PDF má vedle sebe zdrojový soubor Typst se stejným názvem a příponou `.typ`. Kompiluje se příkazem `typst compile soubor.typ`. Typst nemusí být nainstalovaný a ověří se to příkazem `which typst`.
 
+Tahák smí mít více listů A4. Nový nebo přepracovaný tahák APSTA má grafickou úpravu jako `apsta/testy-hypotez/tahak-testy-hypotez-kompaktni.pdf` a vzor kódu je `apsta/regrese-a-casove-rady/tahak-korelace-a-regrese.typ`. První strana začíná tabulkou úloh podle otázky v zadání nebo tabulky SPSS. Barva pole říká, o jakém parametru úloha je, a legenda v hlavičce barvy pojmenuje. V miniaturách tabulek SPSS má dopočítaná hodnota čárkovaný rámeček a čtená hodnota červený. Pruhy oddílů jsou všechny tmavě modré.
+
 Každá stránka HTML má na začátku `<main>` odkaz zpět: `<p class="crumb"><a href="../../">Škola</a></p>`.
 
 ## Kontrola a nasazení
