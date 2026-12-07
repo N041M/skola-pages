@@ -513,7 +513,7 @@ $n$ = 326 (df Total 325), $k$ = 3, df Residual = 322, $t_("0,975"; 322)$ = 1,967
   [300], [1,968], [1,650], [3,87], [3,03], [2,63], [2,40], [2,24],
   [∞], [1,960], [1,645], [3,84], [3,00], [2,60], [2,37], [2,21],
 )
-df = df Residual = $n - k - 1$, u testu korelace $n - 2$. Kvantil $t_("0,975")$ patří k oboustrannému testu, $t_("0,95")$ k jednostrannému. Pro df mezi řádky se použije nejbližší menší df.
+df = df Residual = $n - k - 1$, u testu korelace $n - 2$. Oboustranný test používá kvantil $t_("0,975")$. Jednostranný test používá kvantil $t_("0,95")$. Pro df mezi řádky se použije nejbližší menší df.
 
 #colbreak()
 #sec[Ruční výpočty bez výstupu SPSS]
@@ -568,7 +568,7 @@ Vzorec pro $F$ z $R^2$ je v rámečku ANOVA ve vícerozměrné regresi. Výslede
   ..row(tints.beta, [*c) t-test*], [jednostranně: „má kladný vliv“, „cenu zvyšuje“],
     [$H_1: beta_j > 0$. $H_0$ zamítáme, když $T > t_(1 - alpha; n - k - 1)$. Hodnota $p$ = Sig. ÷ 2, pokud má $b_j$ znaménko podle $H_1$. Pro záporný vliv $H_1: beta_j < 0$ a $T < -t_(1 - alpha; n - k - 1)$.]),
   ..row(tints.beta, [*b) Výklad*], [„Která proměnná má největší vliv?“],
-    [Ta s největším $abs("Beta")$ ve sloupci Standardized Coefficients. Test 2025/26: vzdálenost dopravy, Beta = −0,511.]),
+    [Největší vliv má proměnná s největším $abs("Beta")$ ve sloupci Standardized Coefficients. V testu 2025/26 je to vzdálenost dopravy s Beta = −0,511.]),
   ..row(tints.beta, [*b) Výklad*], [změna $X_j$ o víc než 1 jednotku],
     [Změna $hat(y)$ = $b_j$ · změna $X_j$. Vzdálenost větší o 100 m: −0,571 · 100 = −57,1 \$ za m².]),
   ..row(tints.beta, [*b) Výklad $b_0$*], [„Interpretujte absolutní člen“],
@@ -578,7 +578,7 @@ Vzorec pro $F$ z $R^2$ je v rámečku ANOVA ve vícerozměrné regresi. Výslede
   ..row(tints.model, [*e) ANOVA*], [jednoduchá regrese, $k$ = 1],
     [$H_0: beta_1 = 0$, $H_1: beta_1 != 0$, $F = T^2$. Závěr je stejný jako u t-testu $beta_1$, df jsou 1 a $n - 2$.]),
   ..row(tints.model, [*e) Kritická hodnota*], [výběr z nabídky kvantilů],
-    [Správně je $F_("0,95"; k; n - k - 1)$: čitatel $k$ je první, kvantil je 0,95. Test 2025/26: $F_("0,95"; 3; 305)$ = 2,63. Špatně jsou $F_("0,95"; 305; 3)$ = 8,54 s prohozenými df a $F_("0,975"; 3; 305)$ = 3,16 se špatným kvantilem.]),
+    [Správný kvantil je $F_("0,95"; k; n - k - 1)$. Stupně volnosti čitatele $k$ jsou první a kvantil je 0,95. V testu 2025/26 je to $F_("0,95"; 3; 305)$ = 2,63. Špatně jsou $F_("0,95"; 305; 3)$ = 8,54 s prohozenými df a $F_("0,975"; 3; 305)$ = 3,16 se špatným kvantilem.]),
   ..row(tints.model, [*j) Volba modelu*], [model 2 má vyšší $R^2_"adj"$],
     [„Doporučit lze model 2, má vyšší korigovaný index determinace.“ Při téměř stejné hodnotě se volí model s méně proměnnými.]),
   ..row(tints.model, [*d), f) Dopočet*], [chybí jiné pole než v testu 2025/26],

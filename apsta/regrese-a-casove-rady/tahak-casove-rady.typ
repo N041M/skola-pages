@@ -35,7 +35,7 @@
   ..row(tints.zmena, [*Očištění od kalendářních variací*],
     [„Očistěte hodnotu od vlivu různého počtu dní v měsících“ (1)],
     [$ z_t^((0)) = z_t dot.c overline(d) / d_t, quad overline(d) = 365 / 12 = "30,4167" $],
-    [Únor 1100: 1100 · 30,4167 ÷ 28 = 1194,940. Hodnota krátkého měsíce po očištění vzroste. Přestupný rok: $overline(d)$ = 30,5 a únor má 29 dní.]),
+    [Únor 1100: 1100 · 30,4167 ÷ 28 = 1194,940. Hodnota krátkého měsíce po očištění vzroste. V přestupném roce je $overline(d)$ = 30,5 a únor má 29 dní.]),
   ..row(tints.zmena, [*Diference a koeficient růstu*],
     [„Vypočtěte první diferenci a koeficient růstu pro druhou hodnotu“ (2)],
     [$ Delta_t = z_t - z_(t-1), quad k_t = z_t / z_(t-1), quad delta_t = k_t - 1 $],
@@ -51,23 +51,23 @@
   ..row(tints.trend, [*Výklad $b_1$, typ trendu*],
     [„Každý rok se tržby zvýší o 30“ (12), „O jaký trend se jedná?“ (16)],
     [$ T_t = b_0 + b_1 t $],
-    [$b_1$ je průměrná změna řady za jedno období. $b_1 > 0$: lineární rostoucí trend, $b_1 < 0$: lineární klesající. Člen $t^2$ nebo $b_1^t$ znamená nelineární trend.]),
+    [$b_1$ je průměrná změna řady za jedno období. Při $b_1 > 0$ je trend lineární rostoucí. Při $b_1 < 0$ je lineární klesající. Člen $t^2$ nebo $b_1^t$ znamená nelineární trend.]),
   ..row(tints.trend, [*Predikce z trendu*],
     [„Predikujte tržby v roce 2020“, firma se spojí s jinou (13)],
     [$ hat(z)_t = b_0 + b_1 t, quad t "budoucího období" $],
-    [Bez změny podmínek: $t$ = 11, 400 + 30 · 11 = 730. Když se podmínky vývoje změní (spojení firem, rozšíření výroby), sestavený model se nepoužije.]),
+    [Když se podmínky nezmění, je predikce pro $t$ = 11 rovna 400 + 30 · 11 = 730. Když se podmínky vývoje změní (spojení firem, rozšíření výroby), sestavený model se nepoužije.]),
   ..row(tints.trend, [*Klouzavé průměry*],
     [„Určete vhodnou délku klouzavých průměrů“ (15), „Co obsahuje řada klouzavých průměrů?“ (7)],
-    [Délka $m$ = délka sezóny: čtvrtletí 4, měsíce 12. Sudá délka: centrovaný průměr.],
+    [Délka $m$ je délka sezóny, u čtvrtletí 4 a u měsíců 12. Při sudé délce se počítá centrovaný průměr.],
     [Řada klouzavých průměrů obsahuje trendovou a cyklickou složku. Sezónní a náhodnou složku eliminuje.]),
   ..row(tints.trend, [*Exponenciální vyrovnávání*],
     [„Dává všem pozorováním stejnou váhu?“ (10)],
     [$ hat(z)_t = w z_t + (1 - w) hat(z)_(t-1), quad 0 < w < 1 $],
-    [Ne. Váhy klesají do minulosti, nejnovější pozorování mají největší váhu. Stejnou váhu dává klasický dekompoziční model.]),
+    [Ne. Váhy klesají směrem do minulosti a největší váhu mají nejnovější pozorování. Stejnou váhu dává klasický dekompoziční model.]),
   ..row(tints.sez, [*Složky a typ modelu*],
     [„Které složky lze určit z 12 měsíců jednoho roku?“ (4), „$Z_t = T_t S_t C_t R_t$ je aditivní?“ (5), chybějící složka (6), průměr náhodné složky (8)],
     [aditivní $Z_t = T_t + S_t + C_t + R_t$ \ multiplikativní $Z_t = T_t dot.c S_t dot.c C_t dot.c R_t$],
-    [Z 12 měsíců jednoho roku jen trendovou a náhodnou složku. Součin je multiplikativní model. Chybějící složka a průměr náhodné složky: aditivně 0, multiplikativně 1.]),
+    [Z 12 měsíců jednoho roku lze určit jen trendovou a náhodnou složku. Součin je multiplikativní model. V aditivním modelu se chybějící složka nahradí nulou a průměr náhodné složky je 0. V multiplikativním je obojí 1.]),
   ..row(tints.sez, [*Počet pozorování, index času*],
     [„Z kolika pozorování se řada sestává?“ (14)],
     [$n$ = počet let · počet sezón \ $t$ = (rok − první rok) · počet sezón + pořadí sezóny],
@@ -75,7 +75,7 @@
   ..row(tints.sez, [*Sezónní index, výklad*],
     [„Doplňte standardizovaný index pro 4. čtvrtletí“ (17), „o 70 % více osob než roční průměr“ (18)],
     [součet standardizovaných indexů = počet sezón, průměr = 1],
-    [Q4 = 4 − 0,517 − 1,271 − 1,701 = 0,511. Index 1,701: o 70 % více než roční průměr. Index 0,511: o 49 % méně.]),
+    [Q4 = 4 − 0,517 − 1,271 − 1,701 = 0,511. Index 1,701 znamená o 70 % více, než je roční průměr. Index 0,511 znamená o 49 % méně.]),
   ..row(tints.sez, [*Predikce z dekompozice*],
     [„Predikujte počet návštěvníků ve 3. čtvrtletí 2020“ (19)],
     [$ hat(z)_t = T_t dot.c S_j, quad "aditivně" hat(z)_t = T_t + S_j $],
@@ -154,7 +154,7 @@ $z_t$ hodnota řady v čase $t$, $t = 1, 2, dots, n$. $hat(z)_t$ hodnota vypočt
     [dní v měsíci], [28], [30], [31],
     [násobí se], [1,0863], [1,0139], [0,9812],
   )
-  Únor 1100, nepřestupný rok: 1100 · 30,4167 ÷ 28 = 1194,940. Přestupný rok: 1100 · 30,5 ÷ 29 = 1156,897.
+  Únor 1100 v nepřestupném roce: 1100 · 30,4167 ÷ 28 = 1194,940. V přestupném roce: 1100 · 30,5 ÷ 29 = 1156,897.
 ]
 
 #tbox(tints.zmena, [Míry dynamiky])[
@@ -186,8 +186,8 @@ $z_t$ hodnota řady v čase $t$, $t = 1, 2, dots, n$. $hat(z)_t$ hodnota vypočt
 #colbreak()
 #tbox(tints.trend, [Klouzavé průměry])[
   Průměr z $m$ sousedních hodnot, který se posouvá po řadě o jedno období.
-  - Lichá délka: prostý průměr $m$ hodnot kolem $t$, pro $m$ = 3 je $overline(z)_t = (z_(t-1) + z_t + z_(t+1)) \/ 3$.
-  - Sudá délka: centrovaný průměr, krajní hodnoty mají váhu ½.
+  - Při liché délce je to prostý průměr $m$ hodnot kolem $t$. Pro $m$ = 3 je $overline(z)_t = (z_(t-1) + z_t + z_(t+1)) \/ 3$.
+  - Při sudé délce je to centrovaný průměr, ve kterém mají krajní hodnoty váhu ½.
   - Na každém konci řady chybí $m \/ 2$ hodnot, u liché délky $(m - 1) \/ 2$.
   #f[$ m = 4: quad overline(z)_t = (z_(t-2) + 2 z_(t-1) + 2 z_t + 2 z_(t+1) + z_(t+2)) / 8 $]
   Pro měsíční data ($m$ = 12) mají váhu ½ hodnoty $z_(t-6)$ a $z_(t+6)$, dělí se 12.
@@ -213,8 +213,8 @@ $z_t$ hodnota řady v čase $t$, $t = 1, 2, dots, n$. $hat(z)_t$ hodnota vypočt
 
 #tbox(tints.trend, [Exponenciální vyrovnávání])[
   #f[$ hat(z)_t = w z_t + (1 - w) hat(z)_(t-1), quad 0 < w < 1, quad hat(z)_1 = z_1 $]
-  - Váhy pozorování klesají směrem do minulosti, nejnovější pozorování mají největší váhu.
-  - Větší $w$: rychlejší reakce na změny. Menší $w$: hladší vyrovnaná řada.
+  - Váhy pozorování klesají směrem do minulosti a největší váhu mají nejnovější pozorování.
+  - Při větším $w$ reaguje vyrovnaná řada rychleji na změny. Při menším $w$ je hladší.
   *Příklad:* $w$ = 0,4; $z$ = 100, 120, 110: $hat(z)_1$ = 100, $hat(z)_2$ = 0,4 · 120 + 0,6 · 100 = 108, $hat(z)_3$ = 0,4 · 110 + 0,6 · 108 = 108,8. Předpověď na další období je poslední vyrovnaná hodnota 108,8.
 ]
 
