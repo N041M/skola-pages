@@ -260,12 +260,19 @@ if ~(isnumeric(uloha) && isscalar(uloha) && any(uloha == 1:4))
     error('NUMA_Script: proměnná uloha musí být 1, 2, 3 nebo 4.');
 end
 % Interpolace bere z ostatních úloh jen funkci f, ze které počítá hodnoty v uzlech.
-S = zkontroluj_vstup(S, [J{uloha}, {'f'}]);
+kontrolovana = J{uloha};
+if uloha == 2
+    kontrolovana = [kontrolovana, {'f'}];
+end
+S = zkontroluj_vstup(S, kontrolovana);
 % U interpolace se hlásí i překlep ve jménech stupen a baze, protože bez nich skript řeší
 % interpolaci místo metody nejmenších čtverců.
 hledana = [J{uloha}, {'uloha'}];
 if uloha == 2
     hledana = [hledana, {'stupen', 'baze'}];
+    if isfield(S, 'stupen') || isfield(S, 'baze')
+        fprintf('POZOR: S uloha = 2 skript nepoužije stupen ani baze. Smažte řádek uloha.\n');
+    end
 end
 ohlas_preklepy(S, hledana);
 resice = {@vyres_integral, @vyres_interpolace, @vyres_rovnice, @vyres_mnc};
@@ -459,9 +466,9 @@ if s_formuli
     if ~isfinite(M)
         V = [V, sprintf('  M%d není konečné\n', rad)];
         if kraje_ok
-            W = [W, sprintf('  POZOR: Derivace nemá na intervalu konečné maximum, takže formuli pro chybu nelze použít. Zvolte metodu ''zdvojovani''.\n')];
+            W = [W, sprintf('  POZOR: Derivace nemá na intervalu konečné maximum, takže formuli pro chybu nelze použít. Zvolte metodu ''zdvojovani'' nebo ''zdvojovani_obdelnik''.\n')];
         else
-            W = [W, sprintf('  POZOR: Derivace nemá na intervalu konečné maximum, takže formuli pro chybu nelze použít.\n')];
+            W = [W, sprintf('  POZOR: Derivace nemá na intervalu konečné maximum, takže formuli pro chybu nelze použít. Zvolte metodu ''zdvojovani_obdelnik'', která hodnoty v krajních bodech nepotřebuje.\n')];
         end
         P = [P, sprintf('     M%d = max |f%s(x)| na <%s, %s> není konečné.\n', rad, carky, c(a), c(b))];
     else
@@ -1146,8 +1153,10 @@ if ~(tol > 0)
     error('Úloha 3: přesnost tol musí být kladná. Desetinná čísla pište s tečkou, například 0.5e-4.');
 end
 
-% W sbírá řádky POZOR.
+% W sbírá řádky POZOR. W_derivace sbírá řádky o zadaných derivacích, které se vypíšou,
+% jen když výsledek není pól. U pólu numerická derivace neplatí.
 W = '';
+W_derivace = '';
 if isempty(g)
     dg = [];
 end
@@ -1183,7 +1192,7 @@ else
         end
     end
     [df_text, d2f_text, dg_text] = texty{:};
-    W = [varovani{:}];
+    W_derivace = [varovani{:}];
 end
 
 if tol*(1 + 1e-12) < 0.5*10^(-mist)
@@ -1447,6 +1456,9 @@ koren = T(end, 2 + 2*(je(1) || je(4)));
 % metoda půlení intervalu i metoda regula falsi stejně jako ke kořeni.
 fk = f(koren);
 pol = hotovo && abs(fk) > max(abs(fa), abs(fb));
+if ~pol
+    W = [W_derivace, W];
+end
 % Výsledek se zapisuje jako v řešených příkladech ze cvičení (neliearni_rce.pdf).
 % Zaokrouhlení výsledku se přičítá k poslednímu rozdílu metody, tedy k (b_i - a_i)/2 nebo
 % |x_i - x_(i-1)|. Kořen se proto vypíše s tolika desetinnými místy, aby součet obou
@@ -1586,9 +1598,16 @@ if hotovo && ~pol && ~je(1) && isfinite(fk) && imag(fk) == 0
     end
 end
 % Počty kroků ostatních metod se vypíšou, aby šlo volbu metody zdůvodnit.
-prehled = arrayfun(@(k) sprintf('%s %d', nazvy.(klice{k}), pocty_kroku(k)), find(dosahly), 'UniformOutput', false);
-if isempty(prehled)
+% Metoda, která skončila v pólu nebo mimo interval, kořen ze zadání nenašla a do přehledu
+% nepatří.
+nasly = find(dosahly);
+x_metod = arrayfun(@(k) tabulky{k}(end, 2 + 2*(k == 1 || k == 4)), nasly);
+nasly = nasly(abs(arrayfun(f, x_metod)) <= max(abs(fa), abs(fb)) & x_metod >= a & x_metod <= b);
+prehled = arrayfun(@(k) sprintf('%s %d', nazvy.(klice{k}), pocty_kroku(k)), nasly, 'UniformOutput', false);
+if ~any(dosahly)
     prehled = {'přesnosti nedosáhla žádná metoda'};
+elseif isempty(prehled)
+    prehled = {sprintf('kořen v intervalu <%s, %s> nenašla žádná metoda', c(a), c(b))};
 end
 V = [V, sprintf('  počet kroků: %d\n  počty kroků všech metod: %s\n', pocet, strjoin(prehled, ', '))];
 
@@ -1701,7 +1720,7 @@ end
 % předpis dostane závorky.
 cleny = cell(1, m);
 for j = 1:m
-    if strcmp(nazvy_f{j}, '1')
+    if str2double(nazvy_f{j}) == 1
         cleny{j} = '';
     elseif isempty(regexp(nazvy_f{j}, '[+\-*/ ]', 'once'))
         cleny{j} = ['*', nazvy_f{j}];
@@ -1750,6 +1769,14 @@ r = y(:) - A*a;
 r(abs(r) <= abs(A*(a - kontrola)) + 1e3*eps*(abs(y(:)) + abs(A)*abs(a))) = 0;
 funkce_text = zapis_soucet(a, cleny, c);
 
+if ma_cil
+    f_cil = cellfun(@(g) g(x_cil), baze);
+    if ~all(isfinite(f_cil) & imag(f_cil) == 0)
+        j = find(~isfinite(f_cil) | imag(f_cil) ~= 0, 1);
+        error('Úloha 4: f_%d(x) = %s nemá v bodě x_cil = %s reálnou konečnou hodnotu.', j, nazvy_f{j}, c(x_cil));
+    end
+end
+
 % V sbírá řádky bloku VÝSLEDKY, W řádky POZOR a P řádky bloku POSTUP.
 V = sprintf('  metoda nejmenších čtverců\n  body x_1, ..., x_%d: %s\n  hodnoty y_1, ..., y_%d: %s\n  model: y = %s\n  y(x) = %s\n  koeficienty: %s\n', ...
     pocet, seznam(x), pocet, seznam(y), model, funkce_text, koeficienty(a));
@@ -1757,10 +1784,14 @@ W = pozor_zadani([x, y, x_cil], mist);
 % Koeficient se hlásí, když se vypsaný liší od vypsaného přesnějšího a rozdíl není jen
 % šum zaokrouhlení menší než tisícina jednotky posledního místa.
 if ~isequal(arrayfun(c, a, 'UniformOutput', false), arrayfun(c, kontrola, 'UniformOutput', false)) && max(abs(a - kontrola)) > 1e-3*10^(-mist)
-    W = [W, sprintf('  POZOR: Normální rovnice je špatně podmíněná, cond(A''*A) = %.4g, a koeficienty z Gaussovy eliminace se od přesnějšího výpočtu liší už ve vypsaných místech. Přesnější výpočet bez normální rovnice dává %s.\n', cond(B), koeficienty(kontrola))];
+    presnejsi = koeficienty(kontrola);
+    if ma_cil
+        presnejsi = sprintf('%s, y(%s) = %s', presnejsi, c(x_cil), c(f_cil*kontrola));
+    end
+    W = [W, sprintf('  POZOR: Normální rovnice je špatně podmíněná, cond(A''*A) = %.4g, a koeficienty z Gaussovy eliminace se od přesnějšího výpočtu liší už ve vypsaných místech. Přesnější výpočet bez normální rovnice dává %s a reziduum ||r|| = %s.\n', cond(B), presnejsi, c(norm(y(:) - A*kontrola)))];
 end
-P = sprintf('\n1) Přibližné rovnice\n     Hledá se y = %s. Každý bod dává rovnici %s ≈ y_i,\n     která platí jen přibližně. Maticově A*a ≈ y, kde řádek i matice A je %s.\n     Vpravo je sloupec y:\n%s', ...
-    model, model_i, radek_A, matice([A, y(:)], p, '     '));
+P = [zalom(sprintf('\n1) Přibližné rovnice\n     Hledá se y = %s. Každý bod dává rovnici %s ≈ y_i,\n     která platí jen přibližně. Maticově A*a ≈ y, kde řádek i matice A je %s.\n     Vpravo je sloupec y:\n', ...
+    model, model_i, radek_A)), matice([A, y(:)], p, '     ')];
 if isfield(S, 'baze')
     soucty = '     Prvek v řádku j a sloupci k je součet f_j(x_i)*f_k(x_i) přes všechny body,\n     prvek j vpravo je součet f_j(x_i)*y_i.\n';
 else
@@ -1771,16 +1802,15 @@ radky = arrayfun(@(j) sprintf('     a_%d = %s\n', j, c(a(j))), 1:m, 'UniformOutp
 P = [P, sprintf('\n3) Řešení normální rovnice Gaussovou eliminací s částečnou pivotací\n%s', eliminace), radky{:}, sprintf('     y(x) = %s\n', funkce_text)];
 krok = 3;
 if ma_cil
-    f_cil = cellfun(@(g) g(x_cil), baze);
     hodnota = f_cil*a;
     dosazeni = strjoin(arrayfun(@(j) [z(a(j)), repmat(['*', z(f_cil(j))], 1, double(~isempty(cleny{j})))], 1:m, 'UniformOutput', false), ' + ');
     V = [V, sprintf('  y(%s) = %s\n', c(x_cil), c(hodnota))];
     krok = krok + 1;
-    P = [P, sprintf('\n%d) Hodnota v bodě x = %s\n     y(%s) = %s = %s\n', krok, c(x_cil), c(x_cil), dosazeni, c(hodnota))];
+    P = [P, zalom(sprintf('\n%d) Hodnota v bodě x = %s\n     y(%s) = %s = %s\n', krok, c(x_cil), c(x_cil), dosazeni, c(hodnota)))];
 end
 V = [V, sprintf('  reziduum ||r|| = %s\n', c(norm(r)))];
 krok = krok + 1;
-P = [P, sprintf('\n%d) Reziduum\n     r = y - A*a má složky r_i = y_i - y(x_i):\n     %s\n     ||r|| = sqrt(r_1^2 + ... + r_%d^2) = %s\n', krok, seznam(r.'), pocet, c(norm(r)))];
+P = [P, zalom(sprintf('\n%d) Reziduum\n     r = y - A*a má složky r_i = y_i - y(x_i):\n     %s\n     ||r|| = sqrt(r_1^2 + ... + r_%d^2) = %s\n', krok, seznam(r.'), pocet, c(norm(r))))];
 
 fprintf('================ VÝSLEDKY ================\n%s', zalom([V, W]));
 fprintf('==========================================\n');
@@ -1830,7 +1860,7 @@ for k = 1:m-1
     nasobky = arrayfun(@(i) sprintf('       řádek %d - l_%d%d*řádek %d, multiplikátor l_%d%d = %s/%s = %s\n', i, i, k, k, i, k, z(G(i, k)), z(G(k, k)), c(l(i - k))), k+1:m, 'UniformOutput', false);
     G(k+1:m, :) = G(k+1:m, :) - l*G(k, :);
     G(k+1:m, k) = 0;
-    kroky{k} = [pivot, nasobky{:}, matice(G, c, '       ')];
+    kroky{k} = [zalom([pivot, nasobky{:}]), matice(G, c, '       ')];
 end
 x = zeros(m, 1);
 radky = cell(1, m);
@@ -1849,7 +1879,7 @@ prima = sprintf('     Přímý chod. Rozšířená matice je [A''*A | A''*y].\n'
 if m == 1
     prima = sprintf('     Soustava je jediná rovnice, takže přímý chod nic nemění.\n');
 end
-text = [prima, kroky{:}, sprintf('     Zpětná substituce.\n'), radky{:}];
+text = [prima, kroky{:}, sprintf('     Zpětná substituce.\n'), zalom([radky{:}])];
 end
 
 function text = zapis_soucet(koef, cleny, c)
@@ -1907,6 +1937,10 @@ function text = cislo(v, mist)
 % S exponentem a mist desetinnými místy zapíše i číslo od 10^10 výš, které by jinak mělo
 % desítky číslic.
 % Komplexní číslo zapíše ve tvaru a + bi nebo a - bi.
+% Číslo přesně v polovině zaokrouhlí od nuly jako při ručním výpočtu, například 0.0078125
+% na 0.007813. Samotné sprintf by ho zaokrouhlilo k sudé číslici. Polovinu pozná podle
+% toho, že v*10^mist má přesně půlku za desetinnou čárkou, což u středů intervalů metody
+% půlení nastává často.
 % Přičtení nuly změní zápornou nulu na nulu.
 if imag(v) ~= 0
     znamenko = '+';
@@ -1921,6 +1955,10 @@ if v ~= 0 && abs(v) < 10^(-mist)
 elseif abs(v) >= 1e10
     text = sprintf('%.*e', mist, v);
 else
+    t = v*10^mist;
+    if abs(t - fix(t)) == 0.5
+        v = (fix(t) + sign(t))/10^mist;
+    end
     text = sprintf('%.*f', mist, v + 0);
     if contains(text, '.')
         text = regexprep(regexprep(text, '0+$', ''), '\.$', '');
@@ -1978,14 +2016,14 @@ end
 function text = zalom(text)
 % ZALOM rozdělí v mezerách každý řádek delší než 90 znaků. Pokračování odsadí o dvě
 % mezery víc než začátek řádku. Slovo delší než řádek nechá vcelku.
-% Nerozdělí zápis jako f(a)*f(b) < 0, x = 1 ± 0.1 nebo interval <a, b>. Mezery v nich
-% nahradí znakem char(1) a po rozdělení je vrátí.
+% Nerozdělí zápis jako f(a)*f(b) < 0, x = 1 ± 0.1, A*a ≈ y nebo interval <a, b>.
+% Mezery v nich nahradí znakem char(1) a po rozdělení je vrátí.
 radky = regexp(text, '\n', 'split');
 for k = find(cellfun(@numel, radky) > 90)
     odsazeni = regexp(radky{k}, '^ *', 'match', 'once');
-    radek = regexprep(strtrim(radky{k}), ' (<=|>=|<|>|=|±) ', [char(1), '$1', char(1)]);
+    radek = regexprep(strtrim(radky{k}), ' (<=|>=|<|>|=|±|≈) ', [char(1), '$1', char(1)]);
     radek = regexprep(radek, '(<[^<>\s]*), ([^<>\s]*>)', ['$1,', char(1), '$2']);
-    casti = regexp(radek, '\S.{0,83}(?=\s|$)|\S+', 'match');
+    casti = regexp(radek, sprintf('\\S.{0,%d}(?=\\s|$)|\\S+', 85 - numel(odsazeni)), 'match');
     radky{k} = strrep([odsazeni, strjoin(casti, [newline, odsazeni, '  '])], char(1), ' ');
 end
 text = strjoin(radky, newline);
