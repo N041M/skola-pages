@@ -13,6 +13,53 @@
 #v(-0.4em)
 Skript řeší čtyři úlohy 2. zápočtového testu z NUMA. Jsou to integrál, interpolace, nelineární rovnice a metoda nejmenších čtverců.
 
+= Proměnné
+
+Sloupec Úloha udává čísla úloh: 1 integrál, 2 interpolace, 3 nelineární rovnice, 4 metoda nejmenších čtverců. Sloupec Bez řádku udává hodnotu, kterou skript použije, když řádek v souboru chybí.
+
+#{
+  set text(size: 8.8pt)
+  set par(justify: false)
+  show raw: set text(size: 7.6pt)
+  show table.cell.where(y: 0): set text(weight: "bold")
+  table(
+    columns: (auto, auto, 1fr, 0.62fr),
+    inset: (x: 5pt, y: 3.2pt),
+    stroke: 0.5pt + luma(170),
+    table.header[Proměnná][Úloha][Význam][Bez řádku],
+    [`f`], [1], [integrovaná funkce], [povinná],
+    [`f`], [2], [funkce, ze které skript spočítá `y_uzly`], [–],
+    [`f`], [3], [levá strana rovnice $f(x) = 0$], [povinná],
+    [`a`, `b`], [1], [dolní a horní mez integrálu], [povinné],
+    [`a`, `b`], [3], [krajní body intervalu s kořenem], [povinné, kromě `hledat_interval = true`],
+    [`n`], [1], [počet podintervalů], [`10`],
+    [`tol`], [1, 3], [požadovaná přesnost], [`1e-6`],
+    [`metoda`], [1], [`'obdelnik'`, `'lichobeznik'`, `'simpson'`, `'zdvojovani'`, `'zdvojovani_obdelnik'`, `'romberg'`], [`'obdelnik'`],
+    [`metoda`], [2], [`'auto'`, `'vandermonde'`, `'lagrange'`, `'newton'`, `'splajn'`, `'linearni'`], [`'auto'`],
+    [`metoda`], [3], [`'auto'`, `'puleni'`, `'newton'`, `'iterace'`, `'regula'`], [`'auto'`],
+    [`df`], [3], [první derivace $f$], [ze Symbolic Math Toolboxu],
+    [`d2f`], [1, 3], [druhá derivace $f$], [ze Symbolic Math Toolboxu],
+    [`d4f`], [1], [čtvrtá derivace $f$], [ze Symbolic Math Toolboxu],
+    [`g`], [3], [rovnice upravená na tvar $x = g(x)$ pro prostou iteraci], [$x - lambda f(x)$, když $f'$ na intervalu nemění znaménko],
+    [`dg`], [3], [derivace $g$], [ze Symbolic Math Toolboxu],
+    [`x0`], [3], [počáteční aproximace Newtonovy metody a prosté iterace], [krajní bod s $f(x_0) dot f''(x_0) > 0$ (Newton), střed intervalu (iterace)],
+    [`hledat_interval`], [3], [`true` vypíše tabulku hodnot $f(x)$ a intervaly, ve kterých $f$ mění znaménko], [`false`],
+    [`hledat_od`, `hledat_do`], [3], [začátek a konec tabulky hodnot], [`-3`, `3`],
+    [`hledat_krok`], [3], [krok tabulky hodnot], [`0.5`],
+    [`x_uzly`], [2, 4], [uzly interpolace, body $x_i$], [povinná],
+    [`y_uzly`], [2, 4], [hodnoty v uzlech, naměřené hodnoty $y_i$], [povinná, v úloze 2 ji nahradí `f`],
+    [`x_cil`], [2, 4], [bod, ve kterém zadání chce hodnotu], [hodnota se nepočítá],
+    [`pribude_uzel`], [2], [`true`, když zadání k tabulce později přidá uzel], [`false`],
+    [`stupen`], [4], [stupeň polynomu, 1 je přímka, 2 parabola], [povinná `stupen`, nebo `baze`],
+    [`baze`], [4], [funkce modelu, například `{@(x) 1, @(x) exp(x)}`], [povinná `stupen`, nebo `baze`],
+    [`mist`], [1–4], [počet desetinných míst ve výpisu, celé číslo od 0 do 15], [`6`],
+    [`radku`], [1, 3], [největší počet řádků tabulek ve výpisu], [`Inf`],
+    [`graf`], [1–4], [`false` vypne graf], [`true`],
+    [`pouzit_syms`], [1, 3], [`false` vypne Symbolic Math Toolbox], [`true`],
+    [`uloha`], [1–4], [číslo úlohy, když ji skript podle proměnných pozná špatně], [podle proměnných],
+  )
+}
+
 = Příprava
 
 Skript a šablony jsou ke stažení na #link("https://github.com/N041M/skola-pages/tree/main/numa/numa-script")[github.com/N041M/skola-pages/tree/main/numa/numa-script]. Soubor `NUMA_Script.m` a soubory s příklady patří do jedné složky. Tato složka musí být v MATLABu nastavená jako Current Folder.
@@ -21,7 +68,7 @@ Každý příklad má vlastní soubor, například nový prázdný soubor (New S
 
 = Zápis příkladu
 
-Data příkladu se do souboru zapíšou jako proměnné a poslední řádek je `NUMA_Script`. Soubor se spustí tlačítkem Run. Skript pozná úlohu podle proměnných. Za proměnnou, která v souboru chybí, dosadí výchozí hodnotu. Úplný seznam proměnných s výchozími hodnotami je v hlavičce `NUMA_Script.m`.
+Data příkladu se do souboru zapíšou jako proměnné a poslední řádek je `NUMA_Script`. Soubor se spustí tlačítkem Run. Skript pozná úlohu podle proměnných. Za proměnnou, která v souboru chybí, dosadí výchozí hodnotu. Všechny proměnné s výchozími hodnotami jsou v tabulce v oddílu 1.
 
 Funkce se píšou s operátory `* / ^` bez teček a desetinná čísla s tečkou.
 
