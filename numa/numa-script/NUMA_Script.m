@@ -981,8 +981,8 @@ end
 
 % U uzlů daleko od nuly se velké členy polynomu navzájem ruší a velmi malé koeficienty
 % mají ve výpisu málo platných číslic. Koeficienty zaokrouhlené na mist míst pak dávají
-% jinou hodnotu, než skript vypíše. Rozdíl do 500 jednotek posledního vypsaného místa
-% vzniká zaokrouhlením koeficientů běžně a skript ho nehlásí. Tato hranice je volba autora
+% jinou hodnotu, než skript vypíše. Rozdíl do tisíciny hodnoty, nejméně však do poloviny
+% jednotky posledního vypsaného místa, skript nehlásí. Tato hranice je volba autora
 % skriptu.
 if polynomem
     vypsane = str2double(arrayfun(c, a_pol, 'UniformOutput', false));
@@ -991,10 +991,10 @@ else
     vypsane = str2double(arrayfun(c, koef(usek, :), 'UniformOutput', false));
     z_vypsanych = sum(vypsane.*x_cil.^(0:numel(vypsane) - 1));
 end
-if abs(z_vypsanych - hodnota) > 0.5*10^(3 - mist) && ~(je(4) && singularni)
+if ma_cil && abs(z_vypsanych - hodnota) > max(0.5*10^(-mist), 1e-3*max(1, abs(hodnota))) && ~(je(4) && singularni)
     rada = 'Na papír opište vypsanou hodnotu.';
     if x_serazene(1) ~= 0
-        rada = sprintf('Na papír opište vypsanou hodnotu. Koeficienty, které ji dávají, skript vypíše, když všechny uzly%s zmenšíte o %s.', repmat(' i x_cil', 1, ma_cil), c(x_serazene(1)));
+        rada = 'Na papír opište vypsanou hodnotu. Koeficienty, které ji dávají, skript vypíše, když všechny uzly i x_cil posunete tak, aby první uzel byl 0.';
     end
     W = [W, sprintf('  POZOR: Vypsané koeficienty dávají v bodě x = %s hodnotu %s místo %s. %s\n', c(x_cil), c(z_vypsanych), c(hodnota), rada)];
 end
@@ -1418,7 +1418,7 @@ pravidla = {
     fourier && newton_ok, 'newton', ...
         sprintf('Na <%s, %s> platí Fourierovy podmínky, takže Newtonova metoda konverguje. Počet kroků Newtonovy metody je %d, metody půlení intervalu %d.', c(a), c(b), pocty_kroku(2), kroky_p)
     kontrakce && iterace_ok && pocty_kroku(3) < kroky_p && q > 0.5 && ~g_klesa, 'puleni', ...
-        sprintf('Fourierovy podmínky Newtonovy metody na <%s, %s> neplatí nebo chybí derivace. Metoda prosté iterace konverguje, ale max |g''(x)| = %s je větší než 0.5 a pravidlo |x_i - x_(i-1)| <= tol pak přesnost nezaručuje. Metoda půlení intervalu konverguje vždy, když je f na <a, b> spojitá a f(a)*f(b) < 0.', c(a), c(b), c(ceil(q*10^mist*(1 - 4*eps))/10^mist))
+        sprintf('Fourierovy podmínky Newtonovy metody na <%s, %s> neplatí nebo chybí derivace. Metoda prosté iterace konverguje, ale max |g''(x)| = %s je větší než 0.5 a pravidlo |x_i - x_(i-1)| <= tol pak přesnost nezaručuje. Metoda půlení intervalu konverguje vždy, když je f na <a, b> spojitá a f(a)*f(b) < 0.', c(a), c(b), c(max(ceil(q*10^mist*(1 - 4*eps)), floor(0.5*10^mist) + 1)/10^mist))
     kontrakce && iterace_ok && pocty_kroku(3) < kroky_p, 'iterace', ...
         sprintf('Fourierovy podmínky Newtonovy metody na <%s, %s> neplatí nebo chybí derivace. Funkce g zobrazuje interval do sebe a max |g''(x)| < 1, takže metoda prosté iterace konverguje.%s Počet kroků metody prosté iterace je %d, metody půlení intervalu %d.', c(a), c(b), ...
             repmat(' Protože g''(x) <= 0, leží kořen mezi dvěma po sobě jdoucími aproximacemi a pravidlo |x_i - x_(i-1)| <= tol zaručuje chybu nejvýš tol.', 1, g_klesa && q > 0.5), pocty_kroku(3), kroky_p)
@@ -1687,7 +1687,13 @@ if ~all(isfinite(A(:)) & imag(A(:)) == 0)
     [i, j] = find(~isfinite(A) | imag(A) ~= 0, 1);
     error('Úloha 4: f_%d(x) = %s nemá v bodě x = %s reálnou konečnou hodnotu.', j, nazvy_f{j}, c(x(i)));
 end
-if rank(A) < m
+% U polynomu se hodnost zjišťuje s body posunutými o jejich průměr. U letopočtů jsou
+% sloupce matice A skoro rovnoběžné a rank by je ohlásil jako závislé.
+A_hodnost = A;
+if ~isfield(S, 'baze')
+    A_hodnost = (x(:) - mean(x)).^(0:m-1);
+end
+if rank(A_hodnost) < m
     error('Úloha 4: sloupce matice A jsou lineárně závislé, takže normální rovnice nemá jediné řešení. Polynom stupně s potřebuje aspoň s + 1 různých x_i a funkce v baze musí být nezávislé.');
 end
 
@@ -1709,7 +1715,7 @@ radek_A = strjoin(regexprep(nazvy_f, '\<x\>', 'x_i'), ', ');
 
 B = A.'*A;
 d = A.'*y(:);
-[a, eliminace] = gauss_s_postupem([B, d], mist);
+[a, eliminace] = gauss_s_postupem([B, d], mist, false(m, 1));
 % Operátor \ řeší přeurčenou soustavu A*a = y přímo, bez normální rovnice, takže ho
 % špatná podmíněnost A'*A neovlivní. U bodů daleko od nuly, jako jsou letopočty, ztrácí
 % číslice i on, proto polynom počítá s posunutými body x_i - s, kde s je průměr bodů,
@@ -1728,10 +1734,15 @@ else
     kontrola = fliplr(kontrola).';
     kontrola_text = sprintf('Operátor \\ MATLABu řeší bez normální rovnice soustavu s posunutými body x_i - %s a po převodu k mocninám x dává', c(s));
 end
-% Koeficient, jehož člen není větší než jeho chyba proti přesnějšímu výpočtu a šum
-% zaokrouhlení dat, je šum a skript ho nahradí nulou.
+% Koeficient je šum a skript ho nahradí nulou, když je člen přesnějšího výpočtu na
+% úrovni šumu zaokrouhlení dat a člen z eliminace není větší než jeho chyba proti
+% přesnějšímu výpočtu a tento šum.
 sloupce = max(abs(A), [], 1).';
-a(abs(a).*sloupce <= abs(a - kontrola).*sloupce + 1e3*eps*max(abs(y))) = 0;
+sum_dat = 1e3*eps*max(abs(y));
+sumove = abs(kontrola).*sloupce <= sum_dat & abs(a).*sloupce <= abs(a - kontrola).*sloupce + sum_dat;
+if any(sumove)
+    [a, eliminace] = gauss_s_postupem([B, d], mist, sumove);
+end
 r = y(:) - A*a;
 % Složka rezidua, která není větší než chyba, kterou do ní vnáší zaokrouhlení při
 % eliminaci, je šum zaokrouhlení. Chybu ukazuje rozdíl koeficientů proti přesnějšímu
@@ -1795,9 +1806,11 @@ if graf
 end
 end
 
-function [x, text] = gauss_s_postupem(G, mist)
+function [x, text] = gauss_s_postupem(G, mist, nuly)
 % GAUSS_S_POSTUPEM řeší soustavu s rozšířenou maticí G Gaussovou eliminací s částečnou
 % pivotací, jako funkce gauss.m ze cvičení cv06_spline_mnc, a vrátí řešení i text postupu.
+% Neznámou j, pro kterou je nuly(j) true, zapíše jako 0, protože její vypočtená hodnota
+% je jen šum zaokrouhlení.
 % Pivotem je v každém sloupci prvek s největší absolutní hodnotou, protože malý pivot
 % zvětšuje zaokrouhlovací chybu.
 c = @(v) platne(v, mist);
@@ -1822,7 +1835,9 @@ end
 x = zeros(m, 1);
 radky = cell(1, m);
 for j = m:-1:1
-    x(j) = (G(j, m + 1) - G(j, j+1:m)*x(j+1:m, 1))/G(j, j);
+    if ~nuly(j)
+        x(j) = (G(j, m + 1) - G(j, j+1:m)*x(j+1:m, 1))/G(j, j);
+    end
     odecet = strjoin(arrayfun(@(k) sprintf(' - %s*%s', z(G(j, k)), z(x(k))), j+1:m, 'UniformOutput', false), '');
     citatel = z(G(j, m + 1));
     if j < m
@@ -1917,15 +1932,20 @@ function text = platne(v, mist)
 % PLATNE zapíše číslo v pro řádky eliminace, které se mají dát přepočítat z vypsaných
 % čísel. Číslo menší než 1 dostane mist platných číslic místo mist desetinných míst.
 % Číslo od 10^10 výš se vypíše bez exponentu s nejvýš 15 platnými číslicemi, protože
-% víc jich číslo v MATLABu nemá.
+% víc jich číslo v MATLABu nemá. Číslo od 10^15 výš a číslo, kterému by nestačilo 15
+% desetinných míst, se vypíše s exponentem.
 r = floor(log10(abs(v)));
-if abs(v) >= 1e10
+if abs(v) >= 1e15
+    text = regexprep(sprintf('%.14e', v), '\.?0+e', 'e');
+elseif abs(v) >= 1e10
     text = sprintf('%.*f', max(0, min(mist, 14 - r)), v);
     if contains(text, '.')
         text = regexprep(regexprep(text, '0+$', ''), '\.$', '');
     end
+elseif v ~= 0 && abs(v) < 1 && mist - 1 - r > 15
+    text = regexprep(sprintf('%.*e', max(mist - 1, 0), v), '\.?0+e', 'e');
 elseif v ~= 0 && abs(v) < 1
-    text = cislo(v, min(15, max(mist, mist - 1 - r)));
+    text = cislo(v, max(mist, mist - 1 - r));
 else
     text = cislo(v, mist);
 end
