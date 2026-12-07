@@ -992,9 +992,9 @@ else
     z_vypsanych = sum(vypsane.*x_cil.^(0:numel(vypsane) - 1));
 end
 if abs(z_vypsanych - hodnota) > 0.5*10^(3 - mist) && ~(je(4) && singularni)
-    rada = 'Pro výpočet na papíře nastavte větší mist.';
+    rada = 'Na papír opište vypsanou hodnotu.';
     if x_serazene(1) ~= 0
-        rada = sprintf('Pro výpočet na papíře zmenšete všechny uzly%s o %s, nebo nastavte větší mist, a spusťte skript znovu.', repmat(' i x_cil', 1, ma_cil), c(x_serazene(1)));
+        rada = sprintf('Na papír opište vypsanou hodnotu. Koeficienty, které ji dávají, skript vypíše, když všechny uzly%s zmenšíte o %s.', repmat(' i x_cil', 1, ma_cil), c(x_serazene(1)));
     end
     W = [W, sprintf('  POZOR: Vypsané koeficienty dávají v bodě x = %s hodnotu %s místo %s. %s\n', c(x_cil), c(z_vypsanych), c(hodnota), rada)];
 end
@@ -1728,6 +1728,10 @@ else
     kontrola = fliplr(kontrola).';
     kontrola_text = sprintf('Operátor \\ MATLABu řeší bez normální rovnice soustavu s posunutými body x_i - %s a po převodu k mocninám x dává', c(s));
 end
+% Koeficient, jehož člen není větší než jeho chyba proti přesnějšímu výpočtu a šum
+% zaokrouhlení dat, je šum a skript ho nahradí nulou.
+sloupce = max(abs(A), [], 1).';
+a(abs(a).*sloupce <= abs(a - kontrola).*sloupce + 1e3*eps*max(abs(y))) = 0;
 r = y(:) - A*a;
 % Složka rezidua, která není větší než chyba, kterou do ní vnáší zaokrouhlení při
 % eliminaci, je šum zaokrouhlení. Chybu ukazuje rozdíl koeficientů proti přesnějšímu
@@ -1739,7 +1743,9 @@ funkce_text = zapis_soucet(a, cleny, c);
 V = sprintf('  metoda nejmenších čtverců\n  body x_1, ..., x_%d: %s\n  hodnoty y_1, ..., y_%d: %s\n  model: y = %s\n  y(x) = %s\n  koeficienty: %s\n', ...
     pocet, seznam(x), pocet, seznam(y), model, funkce_text, koeficienty(a));
 W = pozor_zadani([x, y, x_cil], mist);
-if ~isequal(arrayfun(c, a, 'UniformOutput', false), arrayfun(c, kontrola, 'UniformOutput', false))
+% Koeficient se hlásí, když se vypsaný liší od vypsaného přesnějšího a rozdíl není jen
+% šum zaokrouhlení menší než tisícina jednotky posledního místa.
+if ~isequal(arrayfun(c, a, 'UniformOutput', false), arrayfun(c, kontrola, 'UniformOutput', false)) && max(abs(a - kontrola)) > 1e-3*10^(-mist)
     W = [W, sprintf('  POZOR: Normální rovnice je špatně podmíněná, cond(A''*A) = %.4g, a koeficienty z Gaussovy eliminace se od přesnějšího výpočtu liší už ve vypsaných místech. Přesnější výpočet bez normální rovnice dává %s.\n', cond(B), koeficienty(kontrola))];
 end
 P = sprintf('\n1) Přibližné rovnice\n     Hledá se y = %s. Každý bod dává rovnici %s ≈ y_i,\n     která platí jen přibližně. Maticově A*a ≈ y, kde řádek i matice A je %s.\n     Vpravo je sloupec y:\n%s', ...
