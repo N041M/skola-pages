@@ -17,7 +17,7 @@ Skript řeší čtyři úlohy 2. zápočtového testu z NUMA. Jsou to integrál,
 
 Skript a šablony jsou ke stažení na #link("https://github.com/N041M/skola-pages/tree/main/numa/numa-script")[github.com/N041M/skola-pages/tree/main/numa/numa-script]. Soubor `NUMA_Script.m` a soubory s příklady patří do jedné složky. Tato složka musí být v MATLABu nastavená jako Current Folder.
 
-Každý příklad má vlastní soubor. Stačí nový prázdný soubor (New Script). Šablony `sablona_integral.m`, `sablona_interpolace.m`, `sablona_rovnice.m` a `sablona_mnc.m` nejsou nutné, ale mají připravené všechny proměnné své úlohy, takže stačí zkopírovat šablonu a přepsat hodnoty. Jméno souboru začíná písmenem a nemá mezery ani diakritiku, například `priklad1.m`. Jméno funkce MATLABu nejde použít, například soubor `integral.m` skončí chybou `Execution of script integral as a function is not supported`.
+Každý příklad má vlastní soubor, například nový prázdný soubor (New Script). Více příkladů se vejde do jednoho souboru, když každý začíná řádkem `%%` a spouští se tlačítkem Run Section. Skript po každém spuštění smaže proměnné zadání, takže se příklady navzájem neovlivní. Šablony `sablona_integral.m`, `sablona_interpolace.m`, `sablona_rovnice.m` a `sablona_mnc.m` nejsou nutné, ale mají připravené všechny proměnné své úlohy, takže stačí zkopírovat šablonu a přepsat hodnoty. Jméno souboru začíná písmenem a nemá mezery ani diakritiku, například `priklad1.m`. Jméno funkce MATLABu nejde použít, například soubor `integral.m` skončí chybou `Execution of script integral as a function is not supported`.
 
 = Zápis příkladu
 
@@ -25,7 +25,7 @@ Data příkladu se do souboru zapíšou jako proměnné a poslední řádek je `
 
 Funkce se píšou s operátory `* / ^` bez teček a desetinná čísla s tečkou.
 
-*Integrál* (`sablona_integral.m`). Metoda je `'obdelnik'`, `'lichobeznik'`, `'simpson'`, `'zdvojovani'`, `'zdvojovani_obdelnik'` nebo `'romberg'`. Integrál potřebuje řádek `metoda` nebo `n`, jinak ho skript vyřeší jako rovnici.
+*Integrál* (`sablona_integral.m`). Metoda je `'obdelnik'`, `'lichobeznik'`, `'simpson'`, `'zdvojovani'`, `'zdvojovani_obdelnik'` nebo `'romberg'`. Integrál potřebuje řádek `metoda` nebo `n`, jinak ho skript vyřeší jako rovnici. Bez řádku `metoda` počítá skript obdélníkovou metodou a bez řádku `n` s 10 podintervaly.
 ```
 clear;
 f = @(x) 1/(1 + x);
@@ -38,7 +38,19 @@ NUMA_Script
 ```
 Výpis obsahuje mimo jiné `I ~ 0.697024`, `|chyba| <= 0.010417` a `n pro přesnost 1e-06 je 409`.
 
-*Interpolace* (`sablona_interpolace.m`). Bez řádku `metoda` platí `metoda = 'auto'`. Skript pak zvolí metodu sám a ve výsledcích vypíše důvod. Další metody jsou `'vandermonde'`, `'lagrange'`, `'newton'`, `'splajn'` a `'linearni'`. Bez `x_cil` vypíše skript jen polynom nebo splajn.
+Metody `'zdvojovani'`, `'zdvojovani_obdelnik'` a `'romberg'` řádek `n` nepoužívají. Zdvojnásobují počet podintervalů, dokud rozdíl dvou po sobě jdoucích výsledků neklesne na přesnost `tol` (výchozí hodnota je `1e-6`).
+```
+clear;
+f = @(x) 1/(1 + x);
+a = 0;
+b = 1;
+metoda = 'zdvojovani';
+tol = 1e-4;
+NUMA_Script
+```
+Výpis obsahuje `I ~ 0.693162` a `počet zdvojnásobení k = 6, tedy 64 podintervalů`.
+
+*Interpolace* (`sablona_interpolace.m`). Bez řádku `metoda` platí `metoda = 'auto'`. Skript pak zvolí metodu sám a ve výsledcích vypíše důvod. Další metody jsou `'vandermonde'`, `'lagrange'`, `'newton'`, `'splajn'` a `'linearni'`. Bez `x_cil` vypíše skript jen polynom nebo splajn. Místo `y_uzly` stačí funkce, například `f = @(x) exp(x)`, a skript hodnoty v uzlech spočítá sám. Řádek `pribude_uzel = true` patří k zadání, které k tabulce později přidá uzel. Metoda `'auto'` pak zvolí Newtonův tvar, ke kterému se nový uzel připíše jako jeden člen.
 ```
 clear;
 x_uzly = [0 1 2 4];
@@ -48,7 +60,7 @@ NUMA_Script
 ```
 Výpis obsahuje `p(x) = 1 + 3.833333*x - 3.5*x^2 + 0.666667*x^3` a `p(1.5) = 1.125`.
 
-*Nelineární rovnice* (`sablona_rovnice.m`). Do `f` patří levá strana rovnice $f(x) = 0$, do `a` a `b` krajní body intervalu s kořenem. Metoda je `'auto'`, `'puleni'`, `'newton'`, `'iterace'` nebo `'regula'`. Zadání „s přesností na $p$ desetinných míst“ znamená `tol = 0.5*10^(-p)`. Když interval s kořenem není známý, řádek `hledat_interval = true` vypíše tabulku hodnot $f(x)$ s intervaly, ve kterých $f$ mění znaménko.
+*Nelineární rovnice* (`sablona_rovnice.m`). Do `f` patří levá strana rovnice $f(x) = 0$, do `a` a `b` krajní body intervalu s kořenem. Metoda je `'auto'`, `'puleni'`, `'newton'`, `'iterace'` nebo `'regula'`. Zadání „s přesností na $p$ desetinných míst“ znamená `tol = 0.5*10^(-p)`. Když interval s kořenem není známý, řádek `hledat_interval = true` vypíše tabulku hodnot $f(x)$ od $-3$ do $3$ s krokem $0.5$ a intervaly, ve kterých $f$ mění znaménko. Jiný rozsah a krok nastaví řádky `hledat_od`, `hledat_do` a `hledat_krok`.
 ```
 clear;
 f = @(x) exp(x) - 3*x;
@@ -61,7 +73,22 @@ NUMA_Script
 ```
 Výpis obsahuje `metoda: Newtonova metoda` a `kořen x = 0.619061 ± 5e-05`.
 
-*Metoda nejmenších čtverců* (`sablona_mnc.m`). Řádek `stupen` (1 je přímka, 2 parabola) nebo `baze` vedle bodů znamená metodu nejmenších čtverců. Bez nich skript body interpoluje. Jiný model se zadá jako `baze = {@(x) 1, @(x) exp(x)}` pro $y = a_1 + a_2 e^x$.
+Řádek `x0` je počáteční aproximace Newtonovy metody a prosté iterace. Bez něj začne Newtonova metoda v krajním bodě, ve kterém $f(x_0) dot f''(x_0) > 0$, a prostá iterace ve středu intervalu. Prostá iterace bere rovnici upravenou na tvar $x = g(x)$ z řádku `g`. Bez něj skript sestrojí $g(x) = x - lambda f(x)$, když $f'$ na intervalu nemění znaménko.
+```
+clear;
+f = @(x) x - cos(x);
+a = 0;
+b = 1;
+tol = 0.5e-4;
+metoda = 'iterace';
+g = @(x) cos(x);
+dg = @(x) -sin(x);
+x0 = 0.5;
+NUMA_Script
+```
+Výpis obsahuje `g(x) = cos(x)` a `kořen x = 0.739069 ± 5e-05`.
+
+*Metoda nejmenších čtverců* (`sablona_mnc.m`). Řádek `stupen` (1 je přímka, 2 parabola) nebo `baze` vedle bodů znamená metodu nejmenších čtverců. Bez nich skript body interpoluje. Jiný model se zadá jako `baze = {@(x) 1, @(x) exp(x)}` pro $y = a_1 + a_2 e^x$. Stejná hodnota $x$ se v `x_uzly` smí opakovat.
 ```
 clear;
 x_uzly = [0 1 2 2.5 3];
@@ -72,7 +99,7 @@ NUMA_Script
 ```
 Výpis obsahuje `y(x) = 2.926724 + 0.643103*x`, `y(2) = 4.212931` a `reziduum ||r|| = 0.263105`.
 
-Ve všech úlohách fungují nepovinné řádky `mist = 6` (počet desetinných míst ve výpisu) a `graf = false` (bez grafu). U integrálu a rovnice zkrátí řádek `radku = 6` tabulky na první a poslední řádky. Když skript pozná úlohu špatně, určí ji řádek `uloha = 1`, `2`, `3` nebo `4`.
+Ve všech úlohách fungují nepovinné řádky `mist = 6` (počet desetinných míst ve výpisu, celé číslo od 0 do 15) a `graf = false` (bez grafu). U integrálu a rovnice zkrátí řádek `radku = 6` tabulky na první a poslední řádky. Když skript pozná úlohu špatně, určí ji řádek `uloha = 1`, `2`, `3` nebo `4`.
 
 = Výpis
 
