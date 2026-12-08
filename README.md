@@ -34,4 +34,4 @@ Workflow `.github/workflows/deploy-pages.yml` publikuje celý repozitář při k
 
 ## Zdroje
 
-Obsah vychází z přednášek a materiálů předmětu APSTA (UHK FIM, H. Skalská), z materiálů ke cvičení předmětu NUMA (Univerzita Hradec Králové, P. Pražák) a z materiálů a záznamů opakovacích cvičení předmětu DMO (Diskrétní metody a optimalizace).
+Obsah vychází z přednášek a materiálů předmětu APSTA (UHK FIM, H. Skalská), z materiálů ke cvičení předmětu NUMA (Univerzita Hradec Králové, P. Pražák) a z materiálů a záznamů opakovacích cvičení předmětu DMO (Diskrétní metody a optimalizace). Odpovědi k předmětu KOS vycházejí z přednášek a zadání cvičení předmětu Komplexní systémy (UHK, K. Štekerová) a z Info záložek modelů v NetLogu.
