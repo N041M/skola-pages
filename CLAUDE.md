@@ -28,7 +28,7 @@ Každý soubor, na který se kliká, má v `index.html` jednu kartu ve svém té
 <li><a class="card" href="predmet/tema/soubor.html"><span class="type">Kvíz</span><strong>Název</strong><span class="d">Jedna věta o obsahu.</span></a></li>
 ```
 
-Použité typy jsou `PDF`, `Průvodce`, `Kvíz` a `Skript`. Typ `Skript` má jen karta `numa/numa-script/NUMA_Script.m`, která je výjimkou z pravidla o odkazech na stažení, protože si ji uživatel vyžádal vedle karty návodu. Nové téma je kopie celého bloku `folder-topic` a nový předmět je kopie bloku `folder-subject`.
+Použité typy jsou `PDF`, `Průvodce`, `Kvíz`, `Skript` a `ZIP`. Typ `Skript` má jen karta `numa/numa-script/NUMA_Script.m` a typ `ZIP` jen karta `numa/numa-script/NUMA_Script.zip`. Obě jsou výjimkou z pravidla o odkazech na stažení, protože si je uživatel vyžádal vedle karty návodu. Nové téma je kopie celého bloku `folder-topic` a nový předmět je kopie bloku `folder-subject`.
 
 ## Typy položek
 
