@@ -1,0 +1,1405 @@
+===========================================================================
+  KOMPLETNI SADA MATLAB SKRIPTU PRO 2. ZAPOCTOVY TEST (NUMA)
+  Obsahuje 3 samostatne soubory (uloz kazdy zvlast do stejne slozky v MATLABu):
+    1) stavebnice_basic.m  (zasobnik cistych kosticek + rucni navod na papir)
+    2) najdi_interval.m    (pomocnik pro hledani intervalu - NEODEVZDAVAT!)
+    3) tisk_na_papir.m     (pomocnik pro vypis postupu - NEODEVZDAVAT!)
+===========================================================================
+
+
+###########################################################################
+# SOUBOR 1: stavebnice_basic.m
+###########################################################################
+
+%% ========================================================================
+%  STAVEBNICE_BASIC.M - CISTY STUDENTSKY MATLAB + RUCNI NAVOD NA PAPIR
+%  1) Do odevzdavaciho souboru (napr. test.m) dej nahoru:
+%       clear; clc; format compact; format long;
+%  2) Zkopiruj VZDY zadani (1.0 / 2.0 / 3.0) + JEN pozadovane podbody
+%     (bez radku '% NA PAPIR:', at odevzdas cisty kratky kod).
+%  3) U Ulohy 3: prepis f_nl_sym -> Ctrl+Enter na 3.0 -> napis najdi_interval
+%     -> opis a_nl, b_nl -> spust cely test.m (F5).
+%  4) Po spusteni test.m napis do Command Window:  tisk_na_papir
+% =========================================================================
+
+clear; clc; format compact; format long;
+
+
+%% ========================================================================
+%  1. NUMERICKA INTEGRACE
+% =========================================================================
+
+%% --- 1.0 ZADANI INTEGRACE (VZDY KDYZ POCITAS INTEGRAL) ---
+% NA PAPIR (uvod ulohy):
+%   Opises zadany integral: I = integral od a do b z f(x) dx, a = ..., b = ..., n = ...
+%   Zapis v MATLABu: e^x -> exp(x), ln(x) -> log(x), nasobeni vzdy s * !
+
+syms x
+f_int_sym   = exp(-x^2);        % <-- funkce f(x)
+a_int       = 0;                % <-- dolni mez a
+b_int       = 1;                % <-- horni mez b
+n_int       = 10;               % <-- pocet dilku n (pro Simpsona SUDE!)
+eps_int     = 1e-6;             % <-- pozadovana presnost (na d des. mist = 0.5*10^(-d))
+
+df1_int_sym = simplify(diff(f_int_sym, x, 1));
+df2_int_sym = simplify(diff(f_int_sym, x, 2));
+df4_int_sym = simplify(diff(f_int_sym, x, 4));
+
+f_int  = matlabFunction(f_int_sym,   'Vars', x);
+f2_int = matlabFunction(df2_int_sym, 'Vars', x);
+f4_int = matlabFunction(df4_int_sym, 'Vars', x);
+
+h_int   = (b_int - a_int) / n_int;            % krok deleni h = (b - a) / n
+x_sit_i = linspace(a_int, b_int, 60001);      % jemna sit (trafi presne 1/2, 1/3, 1/4, 1/10)
+f2_sit  = f2_int(x_sit_i) + 0*x_sit_i;        % +0*x pojistka pro konstantni derivaci
+f4_sit  = f4_int(x_sit_i) + 0*x_sit_i;
+[M2, idx2] = max(abs(f2_sit));                % M_2 = max |f''(x)| na [a, b]
+x_max_M2   = x_sit_i(idx2);
+[M4, idx4] = max(abs(f4_sit));                % M_4 = max |f^(4)(x)| na [a, b]
+x_max_M4   = x_sit_i(idx4);
+
+
+% ---------------- 1A: OBDELNIKOVE PRAVIDLO (STREDY) ----------------
+
+%% --- 1A.1 OBDELNIK: Vypocet integralu I pro zadane n ---
+% NA PAPIR:
+%   1) Krok deleni: h = (b - a) / n = [h_int]
+%   2) Stredy x_i* = a + (i + 0,5)*h a hodnoty y_i* = f(x_i*) pro i = 0..n-1 (opis z tabulka_obd).
+%   3) Vzorec + dosazeni: I ~= Q_M^n(f) = h * sum_{i=0}^{n-1} f(x_i*) = [I_obd]
+
+x_stredy    = a_int + (0:n_int-1)*h_int + h_int/2;     % stredy podintervalu x_i*
+y_stredy    = f_int(x_stredy) + 0*x_stredy;            % funkcni hodnoty f(x_i*)
+tabulka_obd = [(0:n_int-1).', x_stredy.', y_stredy.'];
+I_obd       = h_int * sum(y_stredy);                   % Q_M^n(f) = h * sum f(x_i*)
+
+h_int, tabulka_obd, I_obd
+
+%% --- 1A.2 OBDELNIK: Odhad chyby Delta I (+ intervalovy zapis) ---
+% NA PAPIR:
+%   1) Vzorec chyby: |Delta I| <= ((b - a) / 24) * M_2 * h^2, kde M_2 = max_{<a,b>} |f''(x)|.
+%   2) Derivace: f'(x) = [df1_int_sym], f''(x) = [df2_int_sym].
+%   3) Porovnej f''(a), f''(b) a bod [x_max_M2] => M_2 = [M2] (zaokrouhli mirne NAHORU!).
+%   4) Dosad do chyby -> Delta I = [Delta_I_obd], vysledek I = [I_obd] +- [Delta_I_obd].
+
+f2_a        = f2_int(a_int);
+f2_b        = f2_int(b_int);
+Delta_I_obd = ((b_int - a_int) / 24) * M2 * h_int^2;   % |R_M^n| <= ((b-a)/24)*M_2*h^2
+
+df1_int_sym, df2_int_sym, f2_a, f2_b, x_max_M2, M2, Delta_I_obd
+
+%% --- 1A.3 OBDELNIK: Pocet dilku n a hodnota I pro presnost eps_int ---
+% NA PAPIR:
+%   1) ((b - a)/24) * M_2 * ((b - a)/n)^2 <= eps  =>  n >= sqrt(((b - a)^3 * M_2) / (24 * eps))
+%   2) Zaokrouhli VZDY NAHORU: n = [n_obd_tol], vysledek I = [I_obd_tol] +- [eps_int].
+%   3) Slovne: Obdelnik ma rad O(h^2); pro vyssi presnost je vhodnejsi Simpson O(h^4) nebo Romberg.
+
+n_obd_des = sqrt(((b_int - a_int)^3 * M2) / (24 * eps_int));
+n_obd_tol = max(1, ceil(n_obd_des));
+h_obd_tol = (b_int - a_int) / n_obd_tol;
+x_ot      = a_int + (0:n_obd_tol-1)*h_obd_tol + h_obd_tol/2;
+I_obd_tol = h_obd_tol * sum(f_int(x_ot) + 0*x_ot);
+
+n_obd_des, n_obd_tol, I_obd_tol
+
+
+% ---------------- 1B: LICHOBEZNIKOVE PRAVIDLO ----------------
+
+%% --- 1B.1 LICHOBEZNIK: Vypocet integralu I pro zadane n ---
+% NA PAPIR:
+%   1) Krok deleni: h = (b - a) / n = [h_int]
+%   2) Uzly x_i = a + i*h a hodnoty y_i = f(x_i) pro i = 0..n (opis z tabulka_lich).
+%   3) Vzorec (kraje maji vahu 1/2): I ~= Q_T^n(f) = h * (y_0/2 + y_1 + ... + y_{n-1} + y_n/2) = [I_lich]
+
+x_uzly_int   = linspace(a_int, b_int, n_int + 1);
+y_uzly_int   = f_int(x_uzly_int) + 0*x_uzly_int;
+tabulka_lich = [(0:n_int).', x_uzly_int.', y_uzly_int.'];
+I_lich       = h_int * (0.5*y_uzly_int(1) + sum(y_uzly_int(2:end-1)) + 0.5*y_uzly_int(end));
+
+h_int, tabulka_lich, I_lich
+
+%% --- 1B.2 LICHOBEZNIK: Odhad chyby Delta I (+ intervalovy zapis) ---
+% NA PAPIR:
+%   1) Vzorec chyby: |Delta I| <= ((b - a) / 12) * M_2 * h^2, kde M_2 = max_{<a,b>} |f''(x)|.
+%   2) Derivace: f'(x) = [df1_int_sym], f''(x) = [df2_int_sym].
+%   3) Porovnej f''(a), f''(b) a bod [x_max_M2] => M_2 = [M2] (zaokrouhli mirne NAHORU!).
+%   4) Dosad do chyby -> Delta I = [Delta_I_lich], vysledek I = [I_lich] +- [Delta_I_lich].
+
+f2_a         = f2_int(a_int);
+f2_b         = f2_int(b_int);
+Delta_I_lich = ((b_int - a_int) / 12) * M2 * h_int^2;  % |R_T^n| <= ((b-a)/12)*M_2*h^2
+
+df1_int_sym, df2_int_sym, f2_a, f2_b, x_max_M2, M2, Delta_I_lich
+
+%% --- 1B.3 LICHOBEZNIK: Pocet dilku n a hodnota I pro presnost eps_int ---
+% NA PAPIR:
+%   1) ((b - a)/12) * M_2 * ((b - a)/n)^2 <= eps  =>  n >= sqrt(((b - a)^3 * M_2) / (12 * eps))
+%   2) Zaokrouhli VZDY NAHORU: n = [n_lich_tol], vysledek I = [I_lich_tol] +- [eps_int].
+%   3) Slovne: Lichobeznik ma rad O(h^2); pro hladke funkce je vhodnejsi Simpson O(h^4) nebo Romberg.
+
+n_lich_des = sqrt(((b_int - a_int)^3 * M2) / (12 * eps_int));
+n_lich_tol = max(1, ceil(n_lich_des));
+h_lich_tol = (b_int - a_int) / n_lich_tol;
+x_lt       = linspace(a_int, b_int, n_lich_tol + 1);
+y_lt       = f_int(x_lt) + 0*x_lt;
+I_lich_tol = h_lich_tol * (0.5*y_lt(1) + sum(y_lt(2:end-1)) + 0.5*y_lt(end));
+
+n_lich_des, n_lich_tol, I_lich_tol
+
+
+% ---------------- 1C: SIMPSONOVO PRAVIDLO (n SUDE!) ----------------
+
+%% --- 1C.1 SIMPSON: Vypocet integralu I pro sude n ---
+% NA PAPIR (n MUSI byt sude!):
+%   1) Krok h = (b - a) / n = [h_int], uzly x_i a hodnoty y_i z tabulka_simp.
+%   2) Vahy 1, 4, 2, 4, ..., 4, 1:
+%      I ~= Q_S^n(f) = (h / 3) * (y_0 + 4*y_1 + 2*y_2 + ... + 4*y_{n-1} + y_n) = [I_simp]
+
+x_uzly_int   = linspace(a_int, b_int, n_int + 1);
+y_uzly_int   = f_int(x_uzly_int) + 0*x_uzly_int;
+tabulka_simp = [(0:n_int).', x_uzly_int.', y_uzly_int.'];
+I_simp       = (h_int/3) * (y_uzly_int(1) + 4*sum(y_uzly_int(2:2:end-1)) + 2*sum(y_uzly_int(3:2:end-2)) + y_uzly_int(end));
+
+h_int, tabulka_simp, I_simp
+
+%% --- 1C.2 SIMPSON: Odhad chyby Delta I (+ intervalovy zapis) ---
+% NA PAPIR:
+%   1) |Delta I| <= ((b - a) / 180) * M_4 * h^4, kde M_4 = max_{<a,b>} |f^(4)(x)|.
+%   2) Opis f^(4)(x) = [df4_int_sym], M_4 = [M4] (zaokrouhli mirne NAHORU!).
+%   3) Vysledek: Delta I = [Delta_I_simp], I = [I_simp] +- [Delta_I_simp].
+
+f4_a         = f4_int(a_int);
+f4_b         = f4_int(b_int);
+Delta_I_simp = ((b_int - a_int) / 180) * M4 * h_int^4; % |R_S^n| <= ((b-a)/180)*M_4*h^4
+
+df4_int_sym, f4_a, f4_b, x_max_M4, M4, Delta_I_simp
+
+%% --- 1C.3 SIMPSON: Pocet dilku n (sude) pro presnost eps_int ---
+% NA PAPIR:
+%   n >= (((b - a)^5 * M_4) / (180 * eps))^(1/4) = [n_simp_des] -> nejblizsi vyssi SUDE cislo: [n_simp_tol]
+
+n_simp_des = (((b_int - a_int)^5 * M4) / (180 * eps_int))^(1/4);
+n_simp_tol = max(2, ceil(n_simp_des));
+if mod(n_simp_tol, 2) == 1
+    n_simp_tol = n_simp_tol + 1;
+end
+h_simp_tol = (b_int - a_int) / n_simp_tol;
+x_st       = linspace(a_int, b_int, n_simp_tol + 1);
+y_st       = f_int(x_st) + 0*x_st;
+I_simp_tol = (h_simp_tol/3) * (y_st(1) + 4*sum(y_st(2:2:end-1)) + 2*sum(y_st(3:2:end-2)) + y_st(end));
+
+n_simp_des, n_simp_tol, I_simp_tol
+
+
+% ---------------- 1D: ROMBERGOVA METODA ----------------
+
+%% --- 1D.1 ROMBERG: Extrapolacni tabulka ---
+% NA PAPIR:
+%   1. sloupec T_{s,0}: lichobeznik pro n_s = 2^s dilku (s = 0, 1, 2, ...).
+%   Dalsi sloupce: T_{s,k} = (4^k * T_{s,k-1} - T_{s-1,k-1}) / (4^k - 1).
+%   Zastaveni: |T_{s,s} - T_{s-1,s-1}| < eps. Vysledek: [I_romberg].
+
+T_raw = zeros(10, 10);
+for s = 1:10
+    ns = 2^(s - 1);  hs = (b_int - a_int) / ns;
+    xs = linspace(a_int, b_int, ns + 1);
+    ys = f_int(xs) + 0*xs;
+    T_raw(s, 1) = hs * (0.5*ys(1) + sum(ys(2:end-1)) + 0.5*ys(end));
+    for k = 2:s
+        T_raw(s, k) = (4^(k-1)*T_raw(s, k-1) - T_raw(s-1, k-1)) / (4^(k-1) - 1);
+    end
+    if s > 1 && abs(T_raw(s, s) - T_raw(s-1, s-1)) < eps_int
+        break;
+    end
+end
+T_romberg = T_raw(1:s, 1:s);
+I_romberg = T_romberg(s, s);
+
+T_romberg, I_romberg
+
+
+
+%% ========================================================================
+%  2. INTERPOLACE A APROXIMACE (MNC)
+% =========================================================================
+
+%% --- 2.0 ZADANI TABULKY BODU (VZDY PRO INTERPOLACI / MNC) ---
+% NA PAPIR: Opis tabulku (x_i, y_i). Pro m uzlu ma interpolacni polynom stupen <= m - 1.
+
+x_uzly = [-1, 0, 2, 3];         % <-- horni radek tabulky (seradi se automaticky)
+y_uzly = [3, 1, 2.5, 5];        % <-- dolni radek tabulky
+x_cil  = 1.5;                   % <-- bod, ve kterem odhadujeme f(x_cil)
+
+x_uzly = x_uzly(:).';
+y_uzly = y_uzly(:).';
+[x_uzly, poradi] = sort(x_uzly);   % vzestupne serazeni uzlu (chrani splajny!)
+y_uzly = y_uzly(poradi);
+m_uzlu = length(x_uzly);
+
+
+% ---------------- 2A: VANDERMONDE ----------------
+
+%% --- 2A.1 VANDERMONDE: Sestaveni Vandermondovy matice V ---
+% NA PAPIR:
+%   1) Hledame polynom p(x) = a_0 + a_1*x + a_2*x^2 + ... + a_n*x^n (n = m - 1).
+%      (a_0 je absolutni clen bez x, a_1 je u x, a_2 je u x^2 atd.)
+%   2) Dosadime p(x_i) = y_i -> kazdy radek matice V je [1, x_i, x_i^2, ..., x_i^n].
+
+V = zeros(m_uzlu, m_uzlu);
+for i = 1:m_uzlu
+    for j = 1:m_uzlu
+        V(i, j) = x_uzly(i)^(j - 1);
+    end
+end
+cond_V = cond(V);
+
+V, cond_V
+
+%% --- 2A.2 VANDERMONDE: Reseni soustavy V*a = y (GEM) a polynom p(x) ---
+% NA PAPIR:
+%   1) Rozsirena matice [V | y] -> primym chodem GEM na horni trojuhelnik [U | y_upr]
+%      (presne kroky GEM vypise tisk_na_papir!).
+%   2) Zpetny chod od posledniho radku nahoru -> koeficienty [a_0; a_1; ...; a_n] z koef_a.
+%   3) Zapis polynomu: p(x) = a_0 + a_1*x + a_2*x^2 + ... + a_n*x^n.
+
+if ~exist('V', 'var')
+    V = zeros(m_uzlu, m_uzlu);
+    for i = 1:m_uzlu
+        for j = 1:m_uzlu
+            V(i, j) = x_uzly(i)^(j - 1);
+        end
+    end
+end
+koef_a = V \ y_uzly.';          % reseni V * a = y
+
+koef_a
+
+%% --- 2A.3 VANDERMONDE: Odhad hodnoty p(x_cil) ---
+% NA PAPIR: Dosad x = [x_cil] do p(x) -> f(x_cil) ~= p(x_cil) = [p_v_bode].
+
+p_v_bode = polyval(flipud(koef_a), x_cil);
+
+p_v_bode
+
+
+% ---------------- 2B: NEWTON A POMERNE DIFERENCE ----------------
+
+%% --- 2B.1 NEWTON: Tabulka pomernych diferenci D ---
+% NA PAPIR:
+%   0. rad: f[x_i] = y_i.
+%   k. rad: (spodni - horni z predchoziho sloupce) / (x_{i+k} - x_i)  (skok o k indexu!).
+%   Nuly pod diagonalou v MATLABu na papir NEPIS (nech prazdna policka).
+
+D = zeros(m_uzlu, m_uzlu);
+D(:, 1) = y_uzly.';
+for k = 2:m_uzlu
+    for i = 1:(m_uzlu - k + 1)
+        D(i, k) = (D(i + 1, k - 1) - D(i, k - 1)) / (x_uzly(i + k - 1) - x_uzly(i));
+    end
+end
+
+D
+
+%% --- 2B.2 NEWTON: Newtonuv polynom P(x) a porovnani s Vandermondem ---
+% NA PAPIR:
+%   1) Z PRVNIHO RADKU tabulky D ([koef_Newton]):
+%      P(x) = c_0 + c_1*(x - x_0) + c_2*(x - x_0)*(x - x_1) + ...
+%   2) Otazka "Je rozdil mezi p(x) a P(x)?": VZDY NE!
+%      Zduvodneni: Veta o jednoznacnosti - pro m ruznych uzlu existuje prave JEDEN
+%      interpolacni polynom stupne <= m - 1; lisi se pouze tvarem zapisu.
+
+koef_Newton = D(1, :);          % prvni radek tabulky D
+P_v_bode = koef_Newton(1);
+soucin = 1;
+for k = 2:m_uzlu
+    soucin   = soucin * (x_cil - x_uzly(k - 1));
+    P_v_bode = P_v_bode + koef_Newton(k) * soucin;
+end
+
+koef_Newton, P_v_bode
+
+
+% ---------------- 2C, 2D, 2E, 2F: LAGRANGE, HORNER, SPLAJNY, MNC ----------------
+
+%% --- 2C LAGRANGE: Bazove polynomy a p_L(x_cil) ---
+% NA PAPIR:
+%   L_k(x) = soucin_{j~=k} (x - x_j) / (x_k - x_j)  (jmenovatele viz jmenovatele_L)
+%   p_L(x) = y_0*L_0(x) + ... + y_n*L_n(x)  =>  p_L(x_cil) = [p_L_v_bode].
+
+jmenovatele_L = zeros(1, m_uzlu);
+L_v_bode      = zeros(1, m_uzlu);
+for k = 1:m_uzlu
+    x_ost            = x_uzly([1:k-1, k+1:m_uzlu]);
+    jmenovatele_L(k) = prod(x_uzly(k) - x_ost);
+    L_v_bode(k)      = prod(x_cil - x_ost) / jmenovatele_L(k);
+end
+p_L_v_bode = sum(y_uzly .* L_v_bode);
+
+jmenovatele_L, L_v_bode, p_L_v_bode
+
+%% --- 2D HORNER: Vyhodnoceni polynomu v bode x_cil ---
+% NA PAPIR:
+%   Koeficienty sestupne [a_n, ..., a_0]. b_n = a_n, b_k = b_{k+1}*x_cil + a_k.
+%   Vysledek p(x_cil) = b_0 = [horner_vysledek].
+
+if exist('koef_a', 'var')
+    koef_horner = flipud(koef_a).';
+else
+    koef_horner = flipud(fliplr(vander(x_uzly)) \ y_uzly.').';
+end
+% Pro vlastni zadany polynom odkomentuj a prepis (od nejvyssi mocniny po a_0):
+% koef_horner = [2, -3, 0, 5];
+nh = length(koef_horner);
+horner_kroky = zeros(1, nh);
+horner_kroky(1) = koef_horner(1);
+for k = 2:nh
+    horner_kroky(k) = horner_kroky(k - 1) * x_cil + koef_horner(k);
+end
+horner_vysledek = horner_kroky(end);
+
+koef_horner, horner_kroky, horner_vysledek
+
+%% --- 2E.1 SPLAJN: Linearni splajn ---
+% NA PAPIR:
+%   Podinterval <x_i, x_{i+1}> obsahujici x_cil, smernice k = (y_{i+1} - y_i)/(x_{i+1} - x_i).
+%   S_lin(x) = y_i + k*(x - x_i)  =>  S_lin(x_cil) = [S_lin_v_bode].
+
+idx_s = find(x_uzly <= x_cil, 1, 'last');
+if isempty(idx_s), idx_s = 1; elseif idx_s >= m_uzlu, idx_s = m_uzlu - 1; end
+podinterval  = [x_uzly(idx_s), x_uzly(idx_s + 1)];
+smernice_lin = (y_uzly(idx_s + 1) - y_uzly(idx_s)) / (x_uzly(idx_s + 1) - x_uzly(idx_s));
+S_lin_v_bode = y_uzly(idx_s) + smernice_lin * (x_cil - x_uzly(idx_s));
+
+podinterval, smernice_lin, S_lin_v_bode
+
+%% --- 2E.2 SPLAJN: Prirozeny kubicky splajn (M_0 = M_n = 0) ---
+% NA PAPIR:
+%   Kroky h_i = x_{i+1} - x_i. Tridiagonalni soustava A_spl * M = rhs_spl (M_0 = M_n = 0).
+%   Na podintervalu <x_i, x_{i+1}> (t = x - x_i): S_i(x) = c_3*t^3 + c_2*t^2 + c_1*t + c_0.
+
+idx_s = find(x_uzly <= x_cil, 1, 'last');
+if isempty(idx_s), idx_s = 1; elseif idx_s >= m_uzlu, idx_s = m_uzlu - 1; end
+h_spl = diff(x_uzly);
+A_spl = zeros(m_uzlu, m_uzlu);  rhs_spl = zeros(m_uzlu, 1);
+A_spl(1, 1) = 1;  A_spl(m_uzlu, m_uzlu) = 1;            % prirozene okrajove podminky M_0=M_n=0
+for i = 2:(m_uzlu - 1)
+    A_spl(i, i-1) = h_spl(i-1);
+    A_spl(i, i)   = 2*(h_spl(i-1) + h_spl(i));
+    A_spl(i, i+1) = h_spl(i);
+    rhs_spl(i)    = 6*((y_uzly(i+1)-y_uzly(i))/h_spl(i) - (y_uzly(i)-y_uzly(i-1))/h_spl(i-1));
+end
+M_spl = A_spl \ rhs_spl;                                % druhe derivace S''(x_i)
+koef_splajn = zeros(m_uzlu - 1, 4);
+for i = 1:(m_uzlu - 1)
+    koef_splajn(i, :) = [(M_spl(i+1)-M_spl(i))/(6*h_spl(i)), M_spl(i)/2, ...
+                         (y_uzly(i+1)-y_uzly(i))/h_spl(i) - h_spl(i)*(2*M_spl(i)+M_spl(i+1))/6, y_uzly(i)];
+end
+S_kub_v_bode = polyval(koef_splajn(idx_s, :), x_cil - x_uzly(idx_s));
+
+A_spl, rhs_spl, M_spl, koef_splajn, S_kub_v_bode
+
+%% --- 2F METODA NEJMENSICH CTVERCU (MNC: B*a = c) ---
+% NA PAPIR (podle cviceni):
+%   1) A*a ~= y (sloupce A: [x^s ... x 1]), normalova rovnice B*a = c (B = A'*A, c = A'*y).
+%   2) Reseni a = B \ c -> zapis y^(x).
+%   3) Kontrola kvality: 1) cond(B) = [cond_B_mnc], 2) ||r||^2 = [norma_r2_mnc].
+%   4) Odhad v bode x_cil: y^(x_cil) = [y_mnc_cil].
+
+s_mnc = 1;                      % <-- 1 = primka, 2 = parabola
+A_mnc = zeros(m_uzlu, s_mnc + 1);
+for j = 0:s_mnc
+    A_mnc(:, j + 1) = x_uzly.'.^(s_mnc - j);
+end
+y_mnc        = y_uzly.';
+B_mnc        = A_mnc.' * A_mnc;         % normalova matice B = A^T * A
+c_mnc        = A_mnc.' * y_mnc;         % prava strana c = A^T * y
+a_mnc        = B_mnc \ c_mnc;           % koeficienty [a_s; ...; a_0]
+cond_B_mnc   = cond(B_mnc);
+r_mnc        = A_mnc * a_mnc - y_mnc;   % vektor rezidui r = A*a - y
+norma_r2_mnc = norm(r_mnc)^2;
+y_mnc_cil    = polyval(a_mnc, x_cil);
+
+A_mnc, B_mnc, c_mnc, a_mnc, cond_B_mnc, norma_r2_mnc, y_mnc_cil
+
+
+
+%% ========================================================================
+%  3. NELINEARNI ROVNICE f(x) = 0
+% =========================================================================
+
+%% --- 3.0 ZADANI ROVNICE (VZDY PRO ROVNICI) ---
+% NA PAPIR: Prepis rovnici na tvar f(x) = 0 (vse na levou stranu!).
+%           Presnost "na d des. mist" => eps = 0,5*10^(-d) (5 des. mist = 5e-6).
+%           Nevis-li [a_nl, b_nl]: spust jen 3.0 (Ctrl+Enter) a napis:  najdi_interval
+
+syms x
+f_nl_sym = 5*x - 8*log(x) - 8;  % <-- funkce f(x) z f(x) = 0 (ln(x) = log(x), e^x = exp(x))
+a_nl     = 3;                   % <-- levy kraj intervalu [a, b] (doplnis z najdi_interval)
+b_nl     = 4;                   % <-- pravy kraj intervalu [a, b]
+eps_nl   = 1e-6;                % <-- presnost (napr. 1e-6 nebo 5e-6 pro 5 des. mist)
+
+df1_nl_sym = simplify(diff(f_nl_sym, x, 1));
+df2_nl_sym = simplify(diff(f_nl_sym, x, 2));
+
+f_nl   = matlabFunction(f_nl_sym,   'Vars', x);
+df_nl  = matlabFunction(df1_nl_sym, 'Vars', x);
+d2f_nl = matlabFunction(df2_nl_sym, 'Vars', x);
+
+% Volitelny graficky odhad (u log(x) zacinej nad nulou, napr. 0.05):
+% xg = linspace(0.05, 5, 500);
+% figure; plot(xg, f_nl(xg), 'b-', [0.05 5], [0 0], 'r--'); grid on; axis([0 5 -5 5]);
+
+
+%% --- 3.1 BOLZANOVA VETA ---
+% NA PAPIR:
+%   Lezi na [a, b] koren? -> Bolzanova veta:
+%   i)  Funkce f(x) je spojita na uzavrenem intervalu [a, b].
+%   ii) f(a) = [fa_nl], f(b) = [fb_nl] => f(a)*f(b) = [bolzano_soucin] < 0.
+%   Zaver: Podle Bolzanovy vety existuje v (a, b) alespon jeden koren.
+
+fa_nl          = f_nl(a_nl);
+fb_nl          = f_nl(b_nl);
+bolzano_soucin = fa_nl * fb_nl;
+
+fa_nl, fb_nl, bolzano_soucin
+
+
+% ---------------- 3A: NEWTONOVA METODA ----------------
+
+%% --- 3A.1 NEWTON: Fourierovy podminky, predpis a volba x_0 ---
+% NA PAPIR:
+%   1) Derivace: f'(x) = [df1_nl_sym], f''(x) = [df2_nl_sym].
+%   2) Overeni na [a, b]: f'(x) != 0 a nemeni znamenko; f''(x) != 0 a nemeni znamenko.
+%   3) Predpis: x_{k+1} = x_k - f(x_k) / f'(x_k)  (dosad konkretni vzorce!).
+%   4) Volba x_0: vyber kraj, kde f(x_0)*f''(x_0) > 0 (viz test_a_nl, test_b_nl).
+
+x_sit_n   = linspace(a_nl, b_nl, 2000);
+df_hod    = df_nl(x_sit_n)  + 0*x_sit_n;
+d2f_hod   = d2f_nl(x_sit_n) + 0*x_sit_n;
+df_min    = min(df_hod);    df_max  = max(df_hod);
+d2f_min   = min(d2f_hod);   d2f_max = max(d2f_hod);
+test_a_nl = f_nl(a_nl) * d2f_nl(a_nl);
+test_b_nl = f_nl(b_nl) * d2f_nl(b_nl);
+
+if test_a_nl > 0
+    x0_nl = a_nl;  fourier_soucin = test_a_nl;
+elseif test_b_nl > 0
+    x0_nl = b_nl;  fourier_soucin = test_b_nl;
+else
+    disp('POZOR: Ani jeden kraj nesplnuje f(x0)*f''''(x0) > 0! Zuz interval [a, b].');
+    x0_nl = NaN;   fourier_soucin = max(test_a_nl, test_b_nl);
+end
+
+df1_nl_sym, df2_nl_sym, df_min, df_max, d2f_min, d2f_max, test_a_nl, test_b_nl, x0_nl, fourier_soucin
+
+%% --- 3A.2 NEWTON: Iterace, koren a pocet kroku ---
+% NA PAPIR:
+%   Zastaveni: |x_k - x_{k-1}| < [eps_nl]. Rozepsat 1. krok x_1 = x_0 - f(x_0)/f'(x_0),
+%   opsat tabulku z tabulka_newton -> x^ = [x_koren_newton] +- [eps_nl], n = [n_newton].
+
+if ~exist('x0_nl', 'var')
+    if f_nl(a_nl)*d2f_nl(a_nl) > 0,     x0_nl = a_nl;
+    elseif f_nl(b_nl)*d2f_nl(b_nl) > 0, x0_nl = b_nl;
+    else,                               x0_nl = NaN;
+    end
+end
+x_akt = x0_nl;  n_newton = 0;  x_koren_newton = NaN;  tabulka_newton = [];
+if ~isnan(x0_nl)
+    tabulka_newton = [0, x0_nl, f_nl(x0_nl), df_nl(x0_nl), NaN];
+    while n_newton < 100
+        n_newton = n_newton + 1;
+        x_nove = x_akt - f_nl(x_akt) / df_nl(x_akt);       % x_{k+1} = x_k - f(x_k)/f'(x_k)
+        dx     = abs(x_nove - x_akt);
+        tabulka_newton(end+1, :) = [n_newton, x_nove, f_nl(x_nove), df_nl(x_nove), dx];
+        if dx < eps_nl
+            x_koren_newton = x_nove;
+            break;
+        end
+        x_akt = x_nove;
+    end
+end
+
+tabulka_newton, x_koren_newton, n_newton
+
+
+% ---------------- 3B, 3C, 3D: BISEKCE, PROSTA ITERACE, SECNY ----------------
+
+%% --- 3B BISEKCE (Puleni intervalu) ---
+% NA PAPIR:
+%   1) Bolzano na [a, b].  2) Stred c_k = (a_k + b_k)/2, vyber pulku se zmenou znamenka.
+%   3) Teor. kroku: ceil(log2((b - a)/eps) - 1).  4) x^ = [x_koren_bisekce] +- [eps_nl], n = [n_bisekce].
+
+ak = a_nl;  bk = b_nl;  fak = f_nl(ak);
+n_bisekce = 0;  tabulka_bisekce = [];
+while (bk - ak)/2 >= eps_nl && n_bisekce < 100
+    n_bisekce = n_bisekce + 1;
+    ck = (ak + bk) / 2;  fck = f_nl(ck);
+    tabulka_bisekce(n_bisekce, :) = [n_bisekce, ak, bk, ck, fck];
+    if fck == 0, break;
+    elseif fak * fck < 0, bk = ck;
+    else, ak = ck; fak = fck;
+    end
+end
+x_koren_bisekce  = (ak + bk) / 2;
+n_bisekce_teorie = ceil(log2((b_nl - a_nl) / eps_nl) - 1);
+
+tabulka_bisekce, x_koren_bisekce, n_bisekce, n_bisekce_teorie
+
+%% --- 3C.1 PROSTA ITERACE: Prepis x = g(x), injektivnost a kontraktivnost ---
+% NA PAPIR (podle cviceni):
+%   1) Prepis f(x) = 0 na x = g(x) => x_{n+1} = g(x_n).
+%   2) Injektivnost g([a_p, b_p]) <= [a_p, b_p]: min g = [g_min], max g = [g_max].
+%   3) Kontraktivnost: g'(x) = [dg_sym], max|g'(x)| = q = [q_kontrakce] < 1.
+
+syms x
+g_sym  = exp(-x) + 1;           % <-- upravena funkce g(x)
+a_p    = 1;  b_p = 2;           % <-- interval [a_p, b_p]
+if ~exist('eps_nl', 'var'), eps_nl = 1e-6; end
+dg_sym = simplify(diff(g_sym, x, 1));
+g_fun  = matlabFunction(g_sym,  'Vars', x);
+dg_fun = matlabFunction(dg_sym, 'Vars', x);
+xsp    = linspace(a_p, b_p, 2000);
+g_min  = min(g_fun(xsp) + 0*xsp);
+g_max  = max(g_fun(xsp) + 0*xsp);
+q_kontrakce = max(abs(dg_fun(xsp) + 0*xsp));
+
+g_sym, dg_sym, g_min, g_max, q_kontrakce
+
+%% --- 3C.2 PROSTA ITERACE: Iterace a koren ---
+% NA PAPIR:
+%   Zvol x_0 = [x0_p], iteruj x_{k+1} = g(x_k), zastaveni (Banach): (q/(1-q))*|dx| < eps.
+%   Vysledek: x^ = [x_koren_prosta] +- [eps_nl], n = [n_prosta].
+
+x0_p = 1;                       % <-- pocatecni odhad x_0
+x_akt = x0_p;  n_prosta = 0;  tabulka_prosta = [];  x_koren_prosta = NaN;
+while n_prosta < 200
+    n_prosta = n_prosta + 1;
+    x_nove = g_fun(x_akt);  dx = abs(x_nove - x_akt);
+    if q_kontrakce < 1, db = (q_kontrakce/(1-q_kontrakce))*dx; else, db = dx; end
+    tabulka_prosta(n_prosta, :) = [n_prosta, x_nove, dx, db];
+    if db < eps_nl
+        x_koren_prosta = x_nove;
+        break;
+    end
+    x_akt = x_nove;
+end
+
+tabulka_prosta, x_koren_prosta, n_prosta
+
+%% --- 3D METODA SECEN ---
+% NA PAPIR:
+%   x_0 = a, x_1 = b, x_{k+1} = x_k - f(x_k)*(x_k - x_{k-1})/(f(x_k) - f(x_{k-1})).
+
+xp = a_nl;  xa = b_nl;  n_secny = 0;  tabulka_secen = [];  x_koren_secen = NaN;
+while n_secny < 100
+    n_secny = n_secny + 1;
+    xn = xa - f_nl(xa)*(xa - xp)/(f_nl(xa) - f_nl(xp));
+    dx = abs(xn - xa);
+    tabulka_secen(n_secny, :) = [n_secny, xn, f_nl(xn), dx];
+    if dx < eps_nl, x_koren_secen = xn; break; end
+    xp = xa;  xa = xn;
+end
+
+tabulka_secen, x_koren_secen, n_secny
+
+
+
+###########################################################################
+# SOUBOR 2: najdi_interval.m  (NEODEVZDAVAT!)
+###########################################################################
+
+% =========================================================================
+% NAJDI_INTERVAL.M - AUTOMATICKY HLEDAC INTERVALU Z WORKSPACE (NEODEVZDAVAT!)
+% Pouziti:
+%   1) Do sveho skriptu (blok 3.0) napis rovnici f_nl_sym = ...;
+%   2) Spust jen blok 3.0 (Ctrl+Enter) -> rovnice je v pameti (Workspace).
+%   3) Do Command Window napis:  najdi_interval
+%   4) Podle zadani vyber ZAPORNY nebo KLADNY koren a opis a_nl, b_nl!
+% =========================================================================
+
+if ~exist('f_nl_sym', 'var')
+    fprintf('\n!!! V pameti chybi rovnice f_nl_sym. !!!\n');
+    fprintf('    Nejdriv napis rovnici do bloku 3.0 a spust ho (Ctrl+Enter).\n');
+    return;
+end
+
+syms x
+ni_f_sym = f_nl_sym;
+ni_x_od  = -10;                 % prohledavane rozmezi pro zaporne koreny
+ni_x_do  =  10;                 % prohledavane rozmezi pro kladne koreny
+
+% Derivace pro overeni Fourierovych podminek Newtonovy metody
+ni_df1_sym = simplify(diff(ni_f_sym, x, 1));
+ni_df2_sym = simplify(diff(ni_f_sym, x, 2));
+
+ni_f   = matlabFunction(ni_f_sym,   'Vars', x);
+ni_df  = matlabFunction(ni_df1_sym, 'Vars', x);
+ni_d2f = matlabFunction(ni_df2_sym, 'Vars', x);
+
+% -------------------------------------------------------------------------
+% 1. FAZE: Hledani zmen znamenka f(x_k)*f(x_{k+1}) < 0 + zpresneni bisekci
+% -------------------------------------------------------------------------
+ni_xs = linspace(ni_x_od, ni_x_do, 2001);       % rovnomerna sit, krok 0.01
+ni_ys = ni_f(ni_xs) + 0*ni_xs;
+ni_ok = isfinite(ni_ys) & (abs(imag(ni_ys)) < 1e-12);
+
+ni_koreny = [];
+for ni_i = 1:(length(ni_xs) - 1)
+    if ~(ni_ok(ni_i) && ni_ok(ni_i+1))
+        continue;
+    end
+    ni_y1 = real(ni_ys(ni_i));
+    ni_y2 = real(ni_ys(ni_i+1));
+
+    if abs(ni_y1) < 1e-12
+        ni_r = ni_xs(ni_i);
+        if isempty(ni_koreny) || all(abs(ni_koreny - ni_r) > 1e-3)
+            ni_koreny(end+1) = ni_r;
+        end
+    elseif ni_y1 * ni_y2 < 0
+        % Ochrana proti svislym asymptotam (napr. tan(x)): kontrola ve stredu
+        ni_mid = 0.5 * (ni_xs(ni_i) + ni_xs(ni_i+1));
+        ni_ym  = ni_f(ni_mid);
+        if ~isfinite(ni_ym) || abs(imag(ni_ym)) >= 1e-12 || abs(real(ni_ym)) > 10 * max([abs(ni_y1), abs(ni_y2), 1])
+            continue;
+        end
+        % Zpresneni polohy korene pulenim intervalu (bisekci)
+        ni_ak = ni_xs(ni_i);  ni_bk = ni_xs(ni_i+1);  ni_fak = ni_y1;
+        for ni_j = 1:30
+            ni_mk = 0.5 * (ni_ak + ni_bk);
+            ni_fm = ni_f(ni_mk);
+            if ~isfinite(ni_fm) || abs(imag(ni_fm)) >= 1e-12
+                break;
+            end
+            if ni_fak * real(ni_fm) <= 0
+                ni_bk = ni_mk;
+            else
+                ni_ak = ni_mk;  ni_fak = real(ni_fm);
+            end
+        end
+        ni_r  = 0.5 * (ni_ak + ni_bk);
+        ni_fr = ni_f(ni_r);
+        if isfinite(ni_fr) && abs(imag(ni_fr)) < 1e-12 && abs(real(ni_fr)) < 1e-3
+            if isempty(ni_koreny) || all(abs(ni_koreny - ni_r) > 1e-3)
+                ni_koreny(end+1) = ni_r;
+            end
+        end
+    end
+end
+
+% Roztrizeni nalezenych korenu na zaporne (x < 0), nulovy (x = 0) a kladne (x > 0)
+ni_koreny = sort(ni_koreny);
+ni_zap = ni_koreny(ni_koreny < -1e-6);
+ni_nul = ni_koreny(abs(ni_koreny) <= 1e-6);
+ni_kla = ni_koreny(ni_koreny >  1e-6);
+
+% -------------------------------------------------------------------------
+% 2. FAZE: Vyber idealniho intervalu zvlast pro ZAPORNE a KLADNE koreny
+% -------------------------------------------------------------------------
+fprintf('\n========================================================================\n');
+fprintf('  IDEALNI INTERVALY PRO ROVNICI:  f(x) = %s = 0\n', char(ni_f_sym));
+fprintf('  Rozmezi: <%g, %g>  |  Zapornych: %d  |  Kladnych: %d\n', ...
+    ni_x_od, ni_x_do, length(ni_zap), length(ni_kla));
+fprintf('========================================================================\n');
+
+ni_skupiny = {ni_zap, ni_kla, ni_nul};
+ni_nazvy   = {'ZAPORNE KORENY (x < 0)', 'KLADNE KORENY (x > 0)', 'NULOVY KOREN (x = 0)'};
+ni_sirky   = [1, 0.5, 0.25, 0.2, 0.1, 0.05];
+
+for ni_g = 1:3
+    ni_seznam = ni_skupiny{ni_g};
+    if ni_g == 3 && isempty(ni_seznam)
+        continue;
+    end
+    fprintf('\n--- %s ---\n', ni_nazvy{ni_g});
+    if isempty(ni_seznam)
+        fprintf('  V intervalu <%g, %g> zadny takovy koren nenalezen.\n', ni_x_od, ni_x_do);
+        continue;
+    end
+
+    for ni_idx = 1:length(ni_seznam)
+        ni_r = ni_seznam(ni_idx);
+        ni_ideal_N = [];
+        ni_ideal_B = [];
+
+        for ni_d = ni_sirky
+            ni_zaklad = floor(ni_r / ni_d) * ni_d;
+            if abs(ni_r - ni_zaklad) < 1e-6
+                ni_kand = [round((ni_r - ni_d/2)*1e6)/1e6, round((ni_r + ni_d/2)*1e6)/1e6; ...
+                           round((ni_r - ni_d)*1e6)/1e6,   round((ni_r + ni_d)*1e6)/1e6];
+            else
+                ni_kand = [round(ni_zaklad*1e6)/1e6, round((ni_zaklad + ni_d)*1e6)/1e6];
+            end
+
+            for ni_c = 1:size(ni_kand, 1)
+                ni_a = ni_kand(ni_c, 1);  ni_b = ni_kand(ni_c, 2);
+                if ni_a >= ni_b, continue; end
+                if ni_g == 1 && ni_b > 0, continue; end
+                if ni_g == 2 && ni_a < 0, continue; end
+
+                % Kontrola spojitosti a definicniho oboru na celem [a, b]
+                ni_xg = linspace(ni_a, ni_b, 500);
+                ni_fg = ni_f(ni_xg) + 0*ni_xg;
+                if any(~isfinite(ni_fg) | abs(imag(ni_fg)) >= 1e-12), continue; end
+                ni_fg = real(ni_fg);
+
+                % Bolzanova podminka f(a)*f(b) < 0 a jediny koren uvnitr [a, b]
+                ni_fa = ni_fg(1);  ni_fb = ni_fg(end);
+                if ni_fa * ni_fb >= 0, continue; end
+                ni_ost = ni_koreny(abs(ni_koreny - ni_r) > 1e-3);
+                if any(ni_ost >= ni_a & ni_ost <= ni_b), continue; end
+
+                if isempty(ni_ideal_B)
+                    ni_ideal_B = [ni_a, ni_b];
+                end
+
+                % Fourierovy podminky pro Newtonovu metodu
+                ni_dfg  = ni_df(ni_xg)  + 0*ni_xg;
+                ni_d2fg = ni_d2f(ni_xg) + 0*ni_xg;
+                if any(~isfinite(ni_dfg)  | abs(imag(ni_dfg))  >= 1e-12), continue; end
+                if any(~isfinite(ni_d2fg) | abs(imag(ni_d2fg)) >= 1e-12), continue; end
+                ni_dfg = real(ni_dfg);  ni_d2fg = real(ni_d2fg);
+
+                ni_df_ok  = (min(ni_dfg)  * max(ni_dfg))  > 0;
+                ni_d2f_ok = (min(ni_d2fg) * max(ni_d2fg)) > 0;
+                ni_ta = ni_fa * ni_d2fg(1);
+                ni_tb = ni_fb * ni_d2fg(end);
+                if ni_ta > 0,     ni_x0 = ni_a;
+                elseif ni_tb > 0, ni_x0 = ni_b;
+                else,             ni_x0 = NaN;
+                end
+
+                if ni_df_ok && ni_d2f_ok && ~isnan(ni_x0)
+                    ni_ideal_N = [ni_a, ni_b, ni_x0];
+                    break;
+                end
+            end
+            if ~isempty(ni_ideal_N), break; end
+        end
+
+        if ni_g == 1
+            ni_popis = sprintf('Zaporny #%d (cca %.4f)', ni_idx, ni_r);
+        elseif ni_g == 2
+            ni_popis = sprintf('Kladny  #%d (cca %.4f)', ni_idx, ni_r);
+        else
+            ni_popis = sprintf('Nulovy    (cca %.4f)', ni_r);
+        end
+
+        if ~isempty(ni_ideal_N)
+            fprintf('  %s  =>  a_nl = %g;  b_nl = %g;   (Newton OK, start x_0 = %g)\n', ...
+                ni_popis, ni_ideal_N(1), ni_ideal_N(2), ni_ideal_N(3));
+        elseif ~isempty(ni_ideal_B)
+            fprintf('  %s  =>  a_nl = %g;  b_nl = %g;   (JEN Bisekce - Fourier selhava)\n', ...
+                ni_popis, ni_ideal_B(1), ni_ideal_B(2));
+        else
+            fprintf('  %s  =>  nenalezen cisty interval (zkontroluj grafem)\n', ni_popis);
+        end
+    end
+end
+
+fprintf('\n========================================================================\n');
+
+
+
+###########################################################################
+# SOUBOR 3: tisk_na_papir.m  (NEODEVZDAVAT!)
+###########################################################################
+
+% =========================================================================
+% TISK_NA_PAPIR.M - KOMPLETNI POSTUP NA PAPIR (SKRIPT, NE FUNKCE! NEODEVZDAVAT!)
+% Pouziti: Spust svuj cisty skript a pak do Command Window napis:
+%          >> tisk_na_papir
+% =========================================================================
+
+fprintf('\n========================================================================\n');
+fprintf('  KOMPLETNI POSTUP NA PAPIR (DETEKOVANE PODBODY Z TVEHO WORKSPACE)\n');
+fprintf('========================================================================\n');
+
+% Tiche kontroly (obalene v try/catch, aby skript nikdy nespadl pred vypisem)
+M2_ref = NaN;  M4_ref = NaN;  I_ref = NaN;
+try
+    if exist('f_int', 'var') && exist('a_int', 'var')
+        I_ref = integral(f_int, a_int, b_int, 'ArrayValued', true);
+    end
+    if exist('f2_int', 'var') && exist('idx2', 'var')
+        x_r2   = fminbnd(@(t) -abs(f2_int(t)), x_sit_i(max(1, idx2-1)), x_sit_i(min(length(x_sit_i), idx2+1)));
+        M2_ref = max([M2, abs(f2_int(x_r2))]);
+    end
+    if exist('f4_int', 'var') && exist('idx4', 'var')
+        x_r4   = fminbnd(@(t) -abs(f4_int(t)), x_sit_i(max(1, idx4-1)), x_sit_i(min(length(x_sit_i), idx4+1)));
+        M4_ref = max([M4, abs(f4_int(x_r4))]);
+    end
+catch
+end
+
+if ~(exist('I_obd','var') || exist('Delta_I_obd','var') || exist('n_obd_tol','var') || ...
+     exist('I_lich','var') || exist('Delta_I_lich','var') || exist('n_lich_tol','var') || ...
+     exist('I_simp','var') || exist('Delta_I_simp','var') || exist('n_simp_tol','var') || ...
+     exist('I_romberg','var') || exist('cond_V','var') || exist('koef_a','var') || ...
+     exist('p_v_bode','var') || exist('D','var') || exist('koef_Newton','var') || ...
+     exist('p_L_v_bode','var') || exist('horner_kroky','var') || exist('S_lin_v_bode','var') || ...
+     exist('S_kub_v_bode','var') || exist('a_mnc','var') || exist('bolzano_soucin','var') || ...
+     exist('fourier_soucin','var') || exist('n_newton','var') || exist('x_koren_bisekce','var') || ...
+     exist('q_kontrakce','var') || exist('x_koren_prosta','var') || exist('x_koren_secen','var'))
+    fprintf('\n!!! NIC NEVYPSANO: V pameti neni spusteny zadny podbod (1A.1, 1B.1, 2A.1, 3A.1...).\n');
+    fprintf('    Spust nejdriv svuj skript s konkretnim podbodem a pak znovu tisk_na_papir.\n');
+end
+
+
+% =========================================================================
+%  1A: SLOZENE OBDELNIKOVE PRAVIDLO
+% =========================================================================
+if exist('I_obd', 'var')
+    fprintf('\n--- [1A.1] OBDELNIKOVE PRAVIDLO: Vypocet integralu I (n = %d) ---\n', n_int);
+    fprintf('1) Zadani a delka kroku:\n');
+    fprintf('   I = integral_%g^%g ( %s ) dx,   a = %g,  b = %g,  n = %d\n', a_int, b_int, char(f_int_sym), a_int, b_int, n_int);
+    fprintf('   h = (b - a) / n = (%g - %g) / %d = %.6g\n\n', b_int, a_int, n_int, h_int);
+    fprintf('2) Stredy podintervalu x_i* = a + (i + 0,5)*h a hodnoty y_i* = f(x_i*):\n');
+    for i = 1:n_int
+        fprintf('   i = %2d:  x_%d* = %9.6f  ->  y_%d* = f(%.6f) = %.6f\n', i-1, i-1, x_stredy(i), i-1, x_stredy(i), y_stredy(i));
+    end
+    fprintf('\n3) Vzorec slozeneho obdelnikoveho pravidla a dosazeni:\n');
+    fprintf('   I ~= Q_M^%d(f) = h * sum_{i=0}^{%d} f(x_i*)\n', n_int, n_int-1);
+    if n_int <= 6
+        fprintf('   Q_M^%d(f) = %.6g * ( ', n_int, h_int);
+        for i = 1:n_int
+            if i > 1, fprintf(' + '); end
+            fprintf('%.4f', y_stredy(i));
+        end
+        fprintf(' ) = %.6f\n', I_obd);
+    else
+        fprintf('   Q_M^%d(f) = %.6g * ( %.4f + %.4f + ... + %.4f + %.4f ) = %.6f\n', ...
+            n_int, h_int, y_stredy(1), y_stredy(2), y_stredy(end-1), y_stredy(end), I_obd);
+    end
+    fprintf('>>> DO PRAVEHO SLOUPCE:  I ~= %.6f   (kontrola integral: %.8f)\n', I_obd, I_ref);
+end
+
+if exist('Delta_I_obd', 'var')
+    f2_vm = f2_int(x_max_M2);
+    fprintf('\n--- [1A.2] OBDELNIKOVE PRAVIDLO: Odhad chyby Delta I ---\n');
+    fprintf('1) Vzorec chyby:  |Delta I| <= ((b - a) / 24) * M_2 * h^2,  kde M_2 = max_{<%g,%g>} |f''''(x)|\n', a_int, b_int);
+    fprintf('2) Derivace funkce f(x):\n');
+    fprintf('   f''(x)  = %s\n', char(df1_int_sym));
+    fprintf('   f''''(x) = %s\n', char(df2_int_sym));
+    fprintf('3) Urceni maxima M_2 na <%g, %g>:\n', a_int, b_int);
+    fprintf('   - Levy kraj:  f''''(%g) = %.6g\n', a_int, f2_a);
+    fprintf('   - Pravy kraj: f''''(%g) = %.6g\n', b_int, f2_b);
+    if abs(x_max_M2 - a_int) > 1e-4 && abs(x_max_M2 - b_int) > 1e-4
+        fprintf('   - Extrem uvnitr v x = %.6g:  f''''(%.6g) = %.6g\n', x_max_M2, x_max_M2, f2_vm);
+    end
+    fprintf('   => Maximum lezi v x = %.6g:  M_2 = |%.6g| = %.8g\n', x_max_M2, f2_vm, M2);
+    if M2_ref > M2*(1 + 1e-12)
+        fprintf('   [POZOR: presnejsi M_2 je %.8g -> na papir zaokrouhli mirne NAHORU!]\n', M2_ref);
+    end
+    fprintf('4) Dosazeni do vzorce chyby:\n');
+    fprintf('   Delta I = ((%g - %g) / 24) * %.8g * (%.6g)^2 = %.6g\n', b_int, a_int, M2, h_int, Delta_I_obd);
+    fprintf('>>> DO PRAVEHO SLOUPCE:  Delta I = %.6g\n', Delta_I_obd);
+    if exist('I_obd', 'var')
+        fprintf('5) Odhad hodnoty integralu vcetne chyby (Bod 3):\n');
+        fprintf('>>> DO PRAVEHO SLOUPCE:  I = %.6f +- %.6g   (interval <%.6f ; %.6f>)\n', ...
+            I_obd, Delta_I_obd, I_obd - Delta_I_obd, I_obd + Delta_I_obd);
+    end
+end
+
+if exist('n_obd_tol', 'var')
+    fprintf('\n--- [1A.3] OBDELNIKOVE PRAVIDLO: Presnost eps = %g (Bod 4) ---\n', eps_int);
+    fprintf('1) Odvozeni potrebneho poctu dilku n (dosadime h = (b - a) / n):\n');
+    fprintf('   ((b - a) / 24) * M_2 * ((b - a) / n)^2 <= %g\n', eps_int);
+    fprintf('   ((%g - %g)^3 * %.8g) / (24 * n^2) <= %g\n', b_int, a_int, M2, eps_int);
+    fprintf('   n >= sqrt( ((%g - %g)^3 * %.8g) / (24 * %g) ) = %.4f\n', b_int, a_int, M2, eps_int, n_obd_des);
+    fprintf('   Zaokrouhlime NAHORU na cele cislo:  n = %d  (novy krok h = %.6g)\n', n_obd_tol, h_obd_tol);
+    fprintf('2) Sumovy zapis a vysledek:\n');
+    fprintf('   I ~= Q_M^%d(f) = h * sum_{i=0}^{%d} f(%g + (i + 0,5)*h) = %.6f\n', n_obd_tol, n_obd_tol-1, a_int, I_obd_tol);
+    fprintf('>>> DO PRAVEHO SLOUPCE:  I = %.6f +- %g   (n = %d)\n', I_obd_tol, eps_int, n_obd_tol);
+    fprintf('3) Slovni odpoved (charakteristika vhodnejsi metody):\n');
+    fprintf('   Slozene obdelnikove pravidlo ma chybu pouze radu O(h^2), takze pro presnost %g\n', eps_int);
+    fprintf('   potrebuje velky pocet dilku (n = %d). Pro hladke funkce je mnohem efektivnejsi\n', n_obd_tol);
+    fprintf('   kvadratura vyssiho radu - napr. slozene Simpsonovo pravidlo O(h^4) nebo Rombergova metoda.\n');
+end
+
+
+% =========================================================================
+%  1B: SLOZENE LICHOBEZNIKOVE PRAVIDLO
+% =========================================================================
+if exist('I_lich', 'var')
+    fprintf('\n--- [1B.1] LICHOBEZNIKOVE PRAVIDLO: Vypocet integralu I (n = %d) ---\n', n_int);
+    fprintf('1) Zadani a delka kroku:\n');
+    fprintf('   I = integral_%g^%g ( %s ) dx,   a = %g,  b = %g,  n = %d\n', a_int, b_int, char(f_int_sym), a_int, b_int, n_int);
+    fprintf('   h = (b - a) / n = (%g - %g) / %d = %.6g\n\n', b_int, a_int, n_int, h_int);
+    fprintf('2) Uzly x_i = a + i*h a funkcni hodnoty y_i = f(x_i):\n');
+    for i = 1:(n_int + 1)
+        fprintf('   i = %2d:  x_%d  = %9.6f  ->  y_%d  = f(%.6f) = %.6f\n', i-1, i-1, x_uzly_int(i), i-1, x_uzly_int(i), y_uzly_int(i));
+    end
+    fprintf('\n3) Vzorec slozeneho lichobeznikoveho pravidla (kraje maji vahu 1/2):\n');
+    fprintf('   I ~= Q_T^%d(f) = h * ( f(x_0)/2 + sum_{i=1}^{%d} f(x_i) + f(x_%d)/2 )\n', n_int, n_int-1, n_int);
+    if n_int <= 6
+        fprintf('   Q_T^%d(f) = %.6g * ( %.4f/2', n_int, h_int, y_uzly_int(1));
+        for i = 2:n_int, fprintf(' + %.4f', y_uzly_int(i)); end
+        fprintf(' + %.4f/2 ) = %.6f\n', y_uzly_int(end), I_lich);
+    else
+        fprintf('   Q_T^%d(f) = %.6g * ( %.4f/2 + %.4f + %.4f + ... + %.4f + %.4f/2 ) = %.6f\n', ...
+            n_int, h_int, y_uzly_int(1), y_uzly_int(2), y_uzly_int(3), y_uzly_int(end-1), y_uzly_int(end), I_lich);
+    end
+    fprintf('>>> DO PRAVEHO SLOUPCE:  I ~= %.6f   (kontrola integral: %.8f)\n', I_lich, I_ref);
+end
+
+if exist('Delta_I_lich', 'var')
+    f2_vm = f2_int(x_max_M2);
+    fprintf('\n--- [1B.2] LICHOBEZNIKOVE PRAVIDLO: Odhad chyby Delta I ---\n');
+    fprintf('1) Vzorec chyby:  |Delta I| <= ((b - a) / 12) * M_2 * h^2,  kde M_2 = max_{<%g,%g>} |f''''(x)|\n', a_int, b_int);
+    fprintf('2) Derivace funkce f(x):\n');
+    fprintf('   f''(x)  = %s\n', char(df1_int_sym));
+    fprintf('   f''''(x) = %s\n', char(df2_int_sym));
+    fprintf('3) Urceni maxima M_2 na <%g, %g>:\n', a_int, b_int);
+    fprintf('   - Levy kraj:  f''''(%g) = %.6g\n', a_int, f2_a);
+    fprintf('   - Pravy kraj: f''''(%g) = %.6g\n', b_int, f2_b);
+    if abs(x_max_M2 - a_int) > 1e-4 && abs(x_max_M2 - b_int) > 1e-4
+        fprintf('   - Extrem uvnitr v x = %.6g:  f''''(%.6g) = %.6g\n', x_max_M2, x_max_M2, f2_vm);
+    end
+    fprintf('   => Maximum lezi v x = %.6g:  M_2 = |%.6g| = %.8g\n', x_max_M2, f2_vm, M2);
+    if M2_ref > M2*(1 + 1e-12)
+        fprintf('   [POZOR: presnejsi M_2 je %.8g -> na papir zaokrouhli mirne NAHORU!]\n', M2_ref);
+    end
+    fprintf('4) Dosazeni do vzorce chyby:\n');
+    fprintf('   Delta I = ((%g - %g) / 12) * %.8g * (%.6g)^2 = %.6g\n', b_int, a_int, M2, h_int, Delta_I_lich);
+    fprintf('>>> DO PRAVEHO SLOUPCE:  Delta I = %.6g\n', Delta_I_lich);
+    if exist('I_lich', 'var')
+        fprintf('5) Odhad hodnoty integralu vcetne chyby (Bod 3):\n');
+        fprintf('>>> DO PRAVEHO SLOUPCE:  I = %.6f +- %.6g   (interval <%.6f ; %.6f>)\n', ...
+            I_lich, Delta_I_lich, I_lich - Delta_I_lich, I_lich + Delta_I_lich);
+    end
+end
+
+if exist('n_lich_tol', 'var')
+    fprintf('\n--- [1B.3] LICHOBEZNIKOVE PRAVIDLO: Presnost eps = %g (Bod 4) ---\n', eps_int);
+    fprintf('1) Odvozeni potrebneho poctu dilku n (dosadime h = (b - a) / n):\n');
+    fprintf('   ((b - a) / 12) * M_2 * ((b - a) / n)^2 <= %g\n', eps_int);
+    fprintf('   ((%g - %g)^3 * %.8g) / (12 * n^2) <= %g\n', b_int, a_int, M2, eps_int);
+    fprintf('   n >= sqrt( ((%g - %g)^3 * %.8g) / (12 * %g) ) = %.4f\n', b_int, a_int, M2, eps_int, n_lich_des);
+    fprintf('   Zaokrouhlime NAHORU na cele cislo:  n = %d  (novy krok h = %.6g)\n', n_lich_tol, h_lich_tol);
+    fprintf('2) Sumovy zapis a vysledek:\n');
+    fprintf('   I ~= Q_T^%d(f) = h * ( f(%g)/2 + sum_{i=1}^{%d} f(%g + i*h) + f(%g)/2 ) = %.6f\n', ...
+        n_lich_tol, a_int, n_lich_tol-1, a_int, b_int, I_lich_tol);
+    fprintf('>>> DO PRAVEHO SLOUPCE:  I = %.6f +- %g   (n = %d)\n', I_lich_tol, eps_int, n_lich_tol);
+    fprintf('3) Slovni odpoved (charakteristika vhodnejsi metody):\n');
+    fprintf('   Slozene lichobeznikove pravidlo ma chybu pouze radu O(h^2), takze pro presnost %g\n', eps_int);
+    fprintf('   potrebuje velky pocet dilku (n = %d). Pro hladke funkce je vhodnejsi\n', n_lich_tol);
+    fprintf('   slozene Simpsonovo pravidlo O(h^4) nebo Rombergova metoda.\n');
+end
+
+
+% =========================================================================
+%  1C: SLOZENE SIMPSONOVO PRAVIDLO
+% =========================================================================
+if exist('I_simp', 'var')
+    fprintf('\n--- [1C.1] SIMPSONOVO PRAVIDLO: Vypocet integralu I (sude n = %d) ---\n', n_int);
+    if mod(n_int, 2) ~= 0, fprintf('!!! POZOR: n = %d NENI SUDE! Oprav n_int v ZADANI! !!!\n', n_int); end
+    fprintf('1) Krok: h = (%g - %g) / %d = %.6g\n', b_int, a_int, n_int, h_int);
+    fprintf('2) Uzly x_i, hodnoty y_i = f(x_i) a vahy (1, 4, 2, 4, ..., 4, 1):\n');
+    for i = 1:(n_int + 1)
+        if i == 1 || i == n_int + 1, vaha = 1;
+        elseif mod(i, 2) == 0,       vaha = 4;
+        else,                        vaha = 2;
+        end
+        fprintf('   i = %2d:  x_%d  = %9.6f  ->  y_%d  = %.6f   (vaha %d)\n', i-1, i-1, x_uzly_int(i), i-1, y_uzly_int(i), vaha);
+    end
+    fprintf('3) Vzorec a dosazeni:\n');
+    fprintf('   I ~= Q_S^%d(f) = (h / 3) * ( y_0 + 4*y_1 + 2*y_2 + ... + 4*y_%d + y_%d )\n', n_int, n_int-1, n_int);
+    if n_int == 2
+        fprintf('   Q_S^2(f) = (%.6g / 3) * ( %.4f + 4*%.4f + %.4f ) = %.8f\n', ...
+            h_int, y_uzly_int(1), y_uzly_int(2), y_uzly_int(3), I_simp);
+    else
+        fprintf('   Q_S^%d(f) = (%.6g / 3) * ( %.4f + 4*%.4f + 2*%.4f + ... + 4*%.4f + %.4f ) = %.8f\n', ...
+            n_int, h_int, y_uzly_int(1), y_uzly_int(2), y_uzly_int(3), y_uzly_int(end-1), y_uzly_int(end), I_simp);
+    end
+    fprintf('>>> DO PRAVEHO SLOUPCE:  I ~= %.8f   (kontrola integral: %.8f)\n', I_simp, I_ref);
+end
+
+if exist('Delta_I_simp', 'var')
+    f4_vm = f4_int(x_max_M4);
+    fprintf('\n--- [1C.2] SIMPSONOVO PRAVIDLO: Odhad chyby Delta I ---\n');
+    fprintf('1) Vzorec chyby:  |Delta I| <= ((b - a) / 180) * M_4 * h^4,  kde M_4 = max_{<%g,%g>} |f^(4)(x)|\n', a_int, b_int);
+    fprintf('2) 4. derivace:   f^(4)(x) = %s\n', char(df4_int_sym));
+    fprintf('3) Maximum M_4:   f^(4)(%g) = %.6g,  f^(4)(%g) = %.6g,  max v x = %.6g => M_4 = |%.6g| = %.8g\n', ...
+        a_int, f4_a, b_int, f4_b, x_max_M4, f4_vm, M4);
+    if M4_ref > M4*(1 + 1e-12)
+        fprintf('   [POZOR: presnejsi M_4 je %.8g -> na papir zaokrouhli mirne NAHORU!]\n', M4_ref);
+    end
+    fprintf('4) Dosazeni:      Delta I = ((%g - %g) / 180) * %.8g * (%.6g)^4 = %.6g\n', b_int, a_int, M4, h_int, Delta_I_simp);
+    fprintf('>>> DO PRAVEHO SLOUPCE:  Delta I = %.6g\n', Delta_I_simp);
+    if exist('I_simp', 'var')
+        fprintf('>>> BOD 3:               I = %.8f +- %.6g\n', I_simp, Delta_I_simp);
+    end
+end
+
+if exist('n_simp_tol', 'var')
+    fprintf('\n--- [1C.3] SIMPSONOVO PRAVIDLO: Presnost eps = %g ---\n', eps_int);
+    fprintf('   ((%g - %g)^5 * %.8g) / (180 * n^4) <= %g  =>  n >= %.4f\n', b_int, a_int, M4, eps_int, n_simp_des);
+    fprintf('   Zaokrouhlime NAHORU na nejblizsi SUDE cislo: n = %d  (h = %.6g)\n', n_simp_tol, h_simp_tol);
+    fprintf('>>> DO PRAVEHO SLOUPCE:  I = %.8f +- %g   (n = %d)\n', I_simp_tol, eps_int, n_simp_tol);
+end
+
+
+% =========================================================================
+%  1D: ROMBERGOVA METODA
+% =========================================================================
+if exist('I_romberg', 'var')
+    nr = size(T_romberg, 1);
+    fprintf('\n--- [1D.1] ROMBERGOVA METODA ---\n');
+    fprintf('1. sloupec T_{s,0}: lichobeznikove pravidlo pro n_s = 2^s dilku.\n');
+    fprintf('Extrapolace:        T_{s,k} = (4^k * T_{s,k-1} - T_{s-1,k-1}) / (4^k - 1)\n\n');
+    for s = 1:nr
+        fprintf('   s = %d (n = %3d):', s-1, 2^(s-1));
+        for k = 1:s, fprintf('  %11.7f', T_romberg(s, k)); end
+        fprintf('\n');
+    end
+    if nr >= 2
+        fprintf('\nZastaveni: |T_{%d,%d} - T_{%d,%d}| = %.3e < %g\n', nr-1, nr-1, nr-2, nr-2, abs(T_romberg(nr,nr)-T_romberg(nr-1,nr-1)), eps_int);
+    end
+    fprintf('>>> DO PRAVEHO SLOUPCE:  I ~= %.8f   (kontrola integral: %.8f)\n', I_romberg, I_ref);
+end
+
+
+% =========================================================================
+%  2A: VANDERMONDE + GEM + ODHAD V BODE
+% =========================================================================
+if exist('cond_V', 'var')
+    fprintf('\n--- [2A.1] VANDERMONDE: Sestaveni matice V ---\n');
+    fprintf('1) Mame m = %d uzlu => hledame polynom stupne nejvyse n = %d:\n   p(x) = a_0', m_uzlu, m_uzlu-1);
+    for j = 1:(m_uzlu-1)
+        if j == 1, fprintf(' + a_1*x'); else, fprintf(' + a_%d*x^%d', j, j); end
+    end
+    fprintf('\n2) Dosazeni uzlu do p(x_i) = y_i a rozsirena matice [V | y]:\n');
+    for i = 1:m_uzlu
+        fprintf('   [');
+        for j = 1:m_uzlu, fprintf(' %9.4g', V(i, j)); end
+        fprintf('  | %9.4g ]\n', y_uzly(i));
+    end
+    fprintf('>>> DO PRAVEHO SLOUPCE: opis levou cast jako matici V (cond(V) = %.4g).\n', cond_V);
+end
+
+if exist('koef_a', 'var')
+    fprintf('\n--- [2A.2] VANDERMONDE: Reseni V*a = y (GEM krok po kroku) a p(x) ---\n');
+    G = [V, y_uzly.'];
+    for k = 1:(m_uzlu - 1)
+        if abs(G(k, k)) < 1e-12
+            [~, rr] = max(abs(G(k:m_uzlu, k))); rs = k + rr - 1;
+            G([k, rs], :) = G([rs, k], :);
+            fprintf('Prohozeni radku R%d <-> R%d.\n', k, rs);
+        end
+        fprintf('Krok %d (nulovani %d. sloupce pod diagonalou):\n', k, k);
+        for i = (k + 1):m_uzlu
+            nas = G(i, k) / G(k, k);
+            fprintf('   R%d <- R%d - (%.4g)*R%d\n', i, i, nas, k);
+            G(i, k:end) = G(i, k:end) - nas * G(k, k:end);
+        end
+        for r = 1:m_uzlu
+            fprintf('   [');
+            for c = 1:m_uzlu, fprintf(' %9.4f', G(r, c)); end
+            fprintf('  | %9.4f ]\n', G(r, end));
+        end
+        fprintf('\n');
+    end
+    fprintf('Zpetny chod (od posledniho radku nahoru):\n');
+    for i = m_uzlu:-1:1
+        fprintf('   Radek %d: %.4f*a_%d', i, G(i, i), i-1);
+        for j = (i + 1):m_uzlu
+            fprintf(' %+.4f*(%.4f)', G(i, j), koef_a(j));
+        end
+        fprintf(' = %.4f   =>   a_%d = %.6f\n', G(i, end), i-1, koef_a(i));
+    end
+    fprintf('\n>>> DO PRAVEHO SLOUPCE (polynom p(x)):\n   p(x) = %.6f', koef_a(1));
+    for j = 1:(m_uzlu - 1)
+        if j == 1, fprintf(' %+.6f*x', koef_a(j+1)); else, fprintf(' %+.6f*x^%d', koef_a(j+1), j); end
+    end
+    fprintf('\n');
+end
+
+if exist('p_v_bode', 'var')
+    fprintf('\n--- [2A.3] VANDERMONDE: Odhad hodnoty f(%g) ~= p(%g) ---\n', x_cil, x_cil);
+    fprintf('   p(%g) = %.6f', x_cil, koef_a(1));
+    for j = 1:(m_uzlu - 1)
+        if j == 1, fprintf(' %+.6f*(%g)', koef_a(j+1), x_cil);
+        else,      fprintf(' %+.6f*(%g)^%d', koef_a(j+1), x_cil, j);
+        end
+    end
+    fprintf(' = %.6f\n', p_v_bode);
+    fprintf('>>> DO PRAVEHO SLOUPCE:  f(%g) ~= p(%g) = %.6f\n', x_cil, x_cil, p_v_bode);
+end
+
+
+% =========================================================================
+%  2B: POMERNE DIFERENCE A NEWTONUV POLYNOM
+% =========================================================================
+if exist('D', 'var')
+    fprintf('\n--- [2B.1] POMERNE DIFERENCE (tabulka D) ---\n');
+    for k = 2:m_uzlu
+        fprintf('%d. rad (skok o %d indexy ve jmenovateli):\n', k-1, k-1);
+        for i = 1:(m_uzlu - k + 1)
+            sez = sprintf('%g', x_uzly(i));
+            for u = (i + 1):(i + k - 1), sez = [sez, sprintf(', %g', x_uzly(u))]; end
+            fprintf('   f[%s] = (%.6f - (%.6f)) / (%g - %g) = %.6f\n', ...
+                sez, D(i+1, k-1), D(i, k-1), x_uzly(i+k-1), x_uzly(i), D(i, k));
+        end
+    end
+    fprintf('\nTabulka D (nuly pod diagonalou na papir NEPIS):\n');
+    fprintf('    x_i   |   0. rad');
+    for k = 1:(m_uzlu - 1), fprintf('  |   %d. rad', k); end
+    fprintf('\n');
+    for i = 1:m_uzlu
+        fprintf('  %7.4g ', x_uzly(i));
+        for k = 1:(m_uzlu - i + 1), fprintf('| %10.6f', D(i, k)); end
+        fprintf('\n');
+    end
+end
+
+if exist('koef_Newton', 'var')
+    fprintf('\n--- [2B.2] NEWTONUV POLYNOM P(x) A POROVNANI ---\n');
+    fprintf('1) Z prvniho radku tabulky D:\n>>> DO PRAVEHO SLOUPCE:\n   P(x) = %.6f', koef_Newton(1));
+    for k = 2:m_uzlu
+        fprintf(' %+.6f', koef_Newton(k));
+        for j = 1:(k - 1)
+            if x_uzly(j) == 0,     fprintf('*x');
+            elseif x_uzly(j) > 0,  fprintf('*(x - %g)', x_uzly(j));
+            else,                  fprintf('*(x + %g)', abs(x_uzly(j)));
+            end
+        end
+    end
+    fprintf('\n2) Kontrola v bode x = %g:  P(%g) = %.6f\n', x_cil, x_cil, P_v_bode);
+    fprintf('3) Rozdil mezi p(x) z Vandermonda a Newtonovym P(x) (Bod 6):\n');
+    fprintf('>>> ZAKROUZKUJ VZDY: NE\n');
+    fprintf('   Zduvodneni: Podle vety o jednoznacnosti interpolacniho polynomu existuje pro\n');
+    fprintf('   m = %d ruznych uzlu prave JEDEN polynom stupne nejvyse %d. Polynomy p(x) a P(x)\n', m_uzlu, m_uzlu-1);
+    fprintf('   jsou algebraicky totozne, lisi se pouze tvarem zapisu.\n');
+end
+
+
+% =========================================================================
+%  2C, 2D, 2E, 2F: LAGRANGE, HORNER, SPLAJNY, MNC
+% =========================================================================
+if exist('p_L_v_bode', 'var')
+    fprintf('\n--- [2C] LAGRANGEUV INTERPOLACNI POLYNOM ---\n');
+    fprintf('1) Bazove polynomy L_k(x) = soucin_{j~=k} (x - x_j) / (x_k - x_j):\n');
+    for k = 1:m_uzlu
+        x_ost = x_uzly([1:k-1, k+1:m_uzlu]);
+        fprintf('   L_%d(x) = [', k-1);
+        for j = 1:length(x_ost)
+            if x_ost(j) == 0,     fprintf('x');
+            elseif x_ost(j) > 0,  fprintf('(x - %g)', x_ost(j));
+            else,                 fprintf('(x + %g)', abs(x_ost(j)));
+            end
+        end
+        fprintf('] / (%.6g)   =>  L_%d(%g) = %.6f\n', jmenovatele_L(k), k-1, x_cil, L_v_bode(k));
+    end
+    fprintf('2) Dosazeni do p_L(%g) = sum y_k * L_k(%g):\n   p_L(%g) = ', x_cil, x_cil, x_cil);
+    for k = 1:m_uzlu
+        if k > 1, fprintf(' + '); end
+        fprintf('%g*(%.6f)', y_uzly(k), L_v_bode(k));
+    end
+    fprintf(' = %.6f\n>>> VYSLEDEK:  p_L(%g) = %.6f\n', p_L_v_bode, x_cil, p_L_v_bode);
+end
+
+if exist('horner_kroky', 'var')
+    nh = length(horner_kroky);
+    fprintf('\n--- [2D] HORNEROVO SCHEMA v x = %g ---\n', x_cil);
+    fprintf('   b_%d = a_%d = %.6f\n', nh-1, nh-1, horner_kroky(1));
+    for k = 2:nh
+        fprintf('   b_%d = (%.6f)*(%g) %+.6f = %.6f\n', nh-k, horner_kroky(k-1), x_cil, koef_horner(k), horner_kroky(k));
+    end
+    fprintf('>>> VYSLEDEK:  p(%g) = b_0 = %.6f\n', x_cil, horner_vysledek);
+end
+
+if exist('S_lin_v_bode', 'var')
+    fprintf('\n--- [2E.1] LINEARNÍ SPLAJN ---\n');
+    fprintf('1) Bod x = %g lezi v podintervalu <%g ; %g>.\n', x_cil, podinterval(1), podinterval(2));
+    fprintf('2) Smernice: k = (%g - %g) / (%g - %g) = %.6f\n', y_uzly(idx_s+1), y_uzly(idx_s), podinterval(2), podinterval(1), smernice_lin);
+    fprintf('3) Predpis:  S_lin(x) = %g %+.6f*(x - %g)\n', y_uzly(idx_s), smernice_lin, podinterval(1));
+    fprintf('>>> VYSLEDEK:  S_lin(%g) = %g %+.6f*(%g - %g) = %.6f\n', ...
+        x_cil, y_uzly(idx_s), smernice_lin, x_cil, podinterval(1), S_lin_v_bode);
+end
+
+if exist('S_kub_v_bode', 'var')
+    fprintf('\n--- [2E.2] PRIROZENY KUBICKY SPLAJN (M_0 = M_%d = 0) ---\n', m_uzlu-1);
+    fprintf('1) Delky podintervalu h_i = x_{i+1} - x_i: ');
+    for i = 1:(m_uzlu-1), fprintf(' h_%d=%.4g ', i-1, h_spl(i)); end
+    fprintf('\n2) Tridiagonalni soustava A_spl * M = rhs_spl pro druhe derivace M_i:\n');
+    for r = 1:m_uzlu
+        fprintf('   [');
+        for c = 1:m_uzlu, fprintf(' %8.4f', A_spl(r, c)); end
+        fprintf('  | %8.4f ]   =>  M_%d = %.6f\n', rhs_spl(r), r-1, M_spl(r));
+    end
+    fprintf('3) Predpis na podintervalu <%g ; %g> (kde t = x - %g):\n', x_uzly(idx_s), x_uzly(idx_s+1), x_uzly(idx_s));
+    fprintf('   S(x) = %.6f*t^3 %+.6f*t^2 %+.6f*t %+.6f\n', koef_splajn(idx_s,1), koef_splajn(idx_s,2), koef_splajn(idx_s,3), koef_splajn(idx_s,4));
+    fprintf('>>> VYSLEDEK (pro t = %g):  S_kub(%g) = %.6f\n', x_cil - x_uzly(idx_s), x_cil, S_kub_v_bode);
+end
+
+if exist('a_mnc', 'var')
+    fprintf('\n--- [2F] METODA NEJMENSICH CTVERCU (MNC, stupen s = %d) ---\n', s_mnc);
+    fprintf('1) Normalova soustava A^T*A*a = A^T*y  (znaceno B*a = c):\n');
+    for r = 1:(s_mnc + 1)
+        fprintf('   [');
+        for c = 1:(s_mnc + 1), fprintf(' %9.4f', B_mnc(r, c)); end
+        fprintf('  | %9.4f ]   =>  a_%d = %.6f\n', c_mnc(r), s_mnc - r + 1, a_mnc(r));
+    end
+    fprintf('2) Aproximacni polynom:\n   y^(x) = %.6f*x^%d', a_mnc(1), s_mnc);
+    for j = 2:(s_mnc + 1)
+        pow = s_mnc - j + 1;
+        if pow == 0,     fprintf(' %+.6f', a_mnc(j));
+        elseif pow == 1, fprintf(' %+.6f*x', a_mnc(j));
+        else,            fprintf(' %+.6f*x^%d', a_mnc(j), pow);
+        end
+    end
+    fprintf('\n3) Kontrola kvality ze cviceni:\n');
+    fprintf('   1) cond(B)  = %.4g\n', cond_B_mnc);
+    fprintf('   2) ||r||    = %.6g,   ||r||^2 = %.6g\n', norm(r_mnc), norma_r2_mnc);
+    fprintf('4) Odhad v bode x = %g:\n>>> VYSLEDEK:  f(%g) ~= y^(%g) = %.6f\n', x_cil, x_cil, x_cil, y_mnc_cil);
+end
+
+
+% =========================================================================
+%  3: NELINEARNI ROVNICE f(x) = 0
+% =========================================================================
+x_ref_nl = NaN;
+try
+    if exist('f_nl', 'var') && exist('a_nl', 'var')
+        if isreal(f_nl(a_nl)) && isreal(f_nl(b_nl)) && f_nl(a_nl)*f_nl(b_nl) < 0
+            x_ref_nl = fzero(f_nl, [a_nl, b_nl]);
+        end
+    end
+catch
+end
+
+if exist('bolzano_soucin', 'var')
+    fprintf('\n--- [3.1] BOLZANOVA VETA (Bod 1) ---\n');
+    fprintf('Rovnice: f(x) = %s = 0,  zakladni interval <%g, %g>\n', char(f_nl_sym), a_nl, b_nl);
+    fprintf('Lezi na [%g, %g] koren? -> Bolzanova veta:\n', a_nl, b_nl);
+    fprintf('   i)  Funkce f(x) je spojita na uzavrenem intervalu [%g, %g].\n', a_nl, b_nl);
+    fprintf('   ii) f(%g) = %.6f,   f(%g) = %.6f\n', a_nl, fa_nl, b_nl, fb_nl);
+    fprintf('       Plati f(%g) * f(%g) = %.6g ', a_nl, b_nl, bolzano_soucin);
+    if bolzano_soucin < 0
+        fprintf('< 0  =>  v [%g, %g] existuje alespon jeden koren.\n', a_nl, b_nl);
+    else
+        fprintf('>= 0  !!! POZOR: BOLZANO NESPLNENO, ZMEN INTERVAL [%g, %g] !!!\n', a_nl, b_nl);
+    end
+end
+
+if exist('fourier_soucin', 'var')
+    ok_df = (df_min * df_max) > 0;
+    ok_d2 = (d2f_min * d2f_max) > 0;
+    f_xk_str  = char(subs(f_nl_sym,   sym('x'), sym('x_k')));
+    df_xk_str = char(subs(df1_nl_sym, sym('x'), sym('x_k')));
+    fprintf('\n--- [3A.1] NEWTONOVA METODA: Fourierovy podminky, predpis a x_0 (Body 2 & 3) ---\n');
+    fprintf('1) Derivace funkce f(x):\n');
+    fprintf('   f''(x)  = %s\n', char(df1_nl_sym));
+    fprintf('   f''''(x) = %s\n', char(df2_nl_sym));
+    fprintf('2) Overeni Fourierovych podminek na [%g, %g]:\n', a_nl, b_nl);
+    fprintf('   - Bolzano f(a)*f(b) < 0 (overeno vyse).\n');
+    fprintf('   - f''(x):  f''(%g)=%.4f, f''(%g)=%.4f, rozmezi <%.4f ; %.4f> ', a_nl, df_nl(a_nl), b_nl, df_nl(b_nl), df_min, df_max);
+    if ok_df, fprintf('-> f''(x) != 0 a NEMENI ZNAMENKO (OK).\n'); else, fprintf('!!! MENI ZNAMENKO -> ZUZ INTERVAL !!!\n'); end
+    fprintf('   - f''''(x): f''''(%g)=%.4f, f''''(%g)=%.4f, rozmezi <%.4f ; %.4f> ', a_nl, d2f_nl(a_nl), b_nl, d2f_nl(b_nl), d2f_min, d2f_max);
+    if ok_d2, fprintf('-> f''''(x) != 0 a NEMENI ZNAMENKO (OK).\n'); else, fprintf('!!! MENI ZNAMENKO -> ZUZ INTERVAL !!!\n'); end
+    fprintf('3) Obecny a konkretni iteracni predpis:\n');
+    fprintf('   Obecne:    x_{k+1} = x_k - f(x_k) / f''(x_k)\n');
+    fprintf('>>> DO PRAVEHO SLOUPCE:\n');
+    fprintf('   x_{k+1} = x_k - ( %s ) / ( %s )\n', f_xk_str, df_xk_str);
+    fprintf('4) Volba startu x_0 dle podminky f(x_0)*f''''(x_0) > 0:\n');
+    fprintf('   - Test pro a = %g:  f(%g)*f''''(%g) = (%.4f)*(%.4f) = %.6g\n', a_nl, a_nl, a_nl, f_nl(a_nl), d2f_nl(a_nl), test_a_nl);
+    fprintf('   - Test pro b = %g:  f(%g)*f''''(%g) = (%.4f)*(%.4f) = %.6g\n', b_nl, b_nl, b_nl, f_nl(b_nl), d2f_nl(b_nl), test_b_nl);
+    if ~isnan(x0_nl) && ok_df && ok_d2
+        fprintf('   => Zvolime x_0 = %g  (protoze f(x_0)*f''''(x_0) = %.6g > 0 -> OK).\n', x0_nl, fourier_soucin);
+    elseif ~isnan(x0_nl)
+        fprintf('   !!! POZOR: x_0 = %g ma f*f'''' > 0, ALE derivace meni znamenko -> ZUZ [%g, %g] !!!\n', x0_nl, a_nl, b_nl);
+    else
+        fprintf('   !!! POZOR: ZADNY KRAJ NESPLNUJE f*f'''' > 0 (max = %.6g <= 0) -> ZUZ [%g, %g] !!!\n', fourier_soucin, a_nl, b_nl);
+    end
+end
+
+if exist('n_newton', 'var')
+    fprintf('\n--- [3A.2] NEWTONOVA METODA: Iterace, koren a pocet kroku (Body 4 & 5) ---\n');
+    if isempty(tabulka_newton)
+        fprintf('!!! ITERACE NEPROBEHLY: neni platne x_0 dle Fourierovych podminek. !!!\n');
+    else
+        fprintf('Zastavovaci kriterium: |x_k - x_{k-1}| < %g\n', eps_nl);
+        if size(tabulka_newton, 1) >= 2
+            fprintf('Rozepsany 1. krok s cisly:\n');
+            fprintf('   x_1 = %.6f - (%.6f) / (%.6f) = %.8f\n\n', ...
+                tabulka_newton(1,2), tabulka_newton(1,3), tabulka_newton(1,4), tabulka_newton(2,2));
+        end
+        fprintf('Prehled vsech iteraci:\n');
+        fprintf('   k |      x_k      |    f(x_k)    |    f''(x_k)   | |x_k - x_{k-1}|\n');
+        for r = 1:size(tabulka_newton, 1)
+            if r == 1
+                fprintf('  %2d | %13.8f | %12.4e | %12.6f |       -\n', ...
+                    tabulka_newton(r,1), tabulka_newton(r,2), tabulka_newton(r,3), tabulka_newton(r,4));
+            else
+                fprintf('  %2d | %13.8f | %12.4e | %12.6f | %12.4e\n', ...
+                    tabulka_newton(r,1), tabulka_newton(r,2), tabulka_newton(r,3), tabulka_newton(r,4), tabulka_newton(r,5));
+            end
+        end
+        fprintf('\n>>> DO PRAVEHO SLOUPCE (BOD 4):  x^ = %.8f +- %g   (kontrola fzero: %.10f)\n', x_koren_newton, eps_nl, x_ref_nl);
+        fprintf('>>> DO PRAVEHO SLOUPCE (BOD 5):  n  = %d\n', n_newton);
+    end
+end
+
+if exist('x_koren_bisekce', 'var')
+    fprintf('\n--- [3B] METODA BISEKCE (Puleni intervalu) ---\n');
+    fprintf('1) Teoreticky odhad kroku: n >= log2((%g - %g) / %g) - 1  =>  n_teor = %d\n', b_nl, a_nl, eps_nl, n_bisekce_teorie);
+    if ~isempty(tabulka_bisekce)
+        fprintf('2) 1. krok: c_1 = (%g + %g) / 2 = %.6f,  f(c_1) = %.6g\n\n', ...
+            tabulka_bisekce(1,2), tabulka_bisekce(1,3), tabulka_bisekce(1,4), tabulka_bisekce(1,5));
+        fprintf('   k |     a_k      |     b_k      |   stred c_k  |    f(c_k)\n');
+        nb = size(tabulka_bisekce, 1);
+        for r = 1:nb
+            if nb <= 10 || r <= 4 || r >= nb - 2
+                fprintf('  %2d | %12.8f | %12.8f | %12.8f | %12.4e\n', ...
+                    tabulka_bisekce(r,1), tabulka_bisekce(r,2), tabulka_bisekce(r,3), tabulka_bisekce(r,4), tabulka_bisekce(r,5));
+            elseif r == 5
+                fprintf('  .. |     ...      |     ...      |     ...      |      ...\n');
+            end
+        end
+    end
+    fprintf('\n>>> VYSLEDEK:  x^ = %.8f +- %g,  n = %d   (kontrola fzero: %.10f)\n', x_koren_bisekce, eps_nl, n_bisekce, x_ref_nl);
+end
+
+if exist('q_kontrakce', 'var')
+    g_xn_str = char(subs(g_sym, sym('x'), sym('x_n')));
+    ok_inj = (g_min >= a_p) && (g_max <= b_p);
+    fprintf('\n--- [3C.1] PROSTA ITERACE: Prepis a overeni podminek ---\n');
+    fprintf('1) Prepis f(x) = 0 na x = g(x):  g(x) = %s\n', char(g_sym));
+    fprintf('   Iteracni predpis:             x_{n+1} = %s\n', g_xn_str);
+    fprintf('2) Injektivnost g([%g, %g]) <= [%g, %g] (tabelace v MATLABu):\n', a_p, b_p, a_p, b_p);
+    fprintf('   min g = %.4f,  max g = %.4f  ', g_min, g_max);
+    if ok_inj, fprintf('-> lezi uvnitr [%g, %g] (OK).\n', a_p, b_p); else, fprintf('!!! OPOUSTI INTERVAL !!!\n'); end
+    fprintf('3) Kontraktivnost |g''(x)| < 1 na [%g, %g]:\n', a_p, b_p);
+    fprintf('   g''(x) = %s,   q = max |g''(x)| = %.6g ', char(dg_sym), q_kontrakce);
+    if q_kontrakce < 1, fprintf('< 1 (OK -> konverguje!).\n'); else, fprintf('>= 1 (!!! DIVERGUJE -> ZVOL JINE g(x) !!!)\n'); end
+end
+
+if exist('x_koren_prosta', 'var')
+    fprintf('\n--- [3C.2] PROSTA ITERACE: Iterace a vysledek ---\n');
+    fprintf('Start: x_0 = %g,  zastaveni (Banach): (q/(1-q))*|x_k - x_{k-1}| < %g\n\n', x0_p, eps_nl);
+    fprintf('   k |      x_k      | |x_k - x_{k-1}| |  Banach Delta\n');
+    np = size(tabulka_prosta, 1);
+    for r = 1:np
+        if np <= 12 || r <= 4 || r >= np - 2
+            fprintf('  %2d | %13.8f | %14.4e | %14.4e\n', ...
+                tabulka_prosta(r,1), tabulka_prosta(r,2), tabulka_prosta(r,3), tabulka_prosta(r,4));
+        elseif r == 5
+            fprintf('  .. |      ...      |       ...      |       ...\n');
+        end
+    end
+    fprintf('\n>>> VYSLEDEK:  x^ = %.8f +- %g,  n = %d\n', x_koren_prosta, eps_nl, n_prosta);
+end
+
+if exist('x_koren_secen', 'var')
+    fprintf('\n--- [3D] METODA SECEN ---\n');
+    fprintf('Start: x_0 = %g, x_1 = %g\n', a_nl, b_nl);
+    fprintf('Predpis: x_{k+1} = x_k - f(x_k)*(x_k - x_{k-1}) / (f(x_k) - f(x_{k-1}))\n\n');
+    fprintf('   k |    x_{k+1}    |   f(x_{k+1}) | |x_{k+1} - x_k|\n');
+    for r = 1:size(tabulka_secen, 1)
+        fprintf('  %2d | %13.8f | %12.4e | %14.4e\n', ...
+            tabulka_secen(r,1), tabulka_secen(r,2), tabulka_secen(r,3), tabulka_secen(r,4));
+    end
+    fprintf('\n>>> VYSLEDEK:  x^ = %.8f +- %g,  n = %d   (kontrola fzero: %.10f)\n', x_koren_secen, eps_nl, n_secny, x_ref_nl);
+end
+
+fprintf('\n========================================================================\n');

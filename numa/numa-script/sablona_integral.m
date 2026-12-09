@@ -25,5 +25,5 @@ d2f = @(x) ((2 - x^2)*cos(x) + 2*x*sin(x))/x^3;   % druhá derivace
 % graf = false;                    % bez grafu
 % pouzit_syms = false;             % když výpočet skončí chybou u příkazu sym
 NUMA_Script
-% Očekávaný výstup: I ~ -0.220171, M2 = 2.223245 v bodě x = 1, |chyba| <= 0.007411,
+% Očekávaný výstup: I ~ −0.220171, M2 = 2.223245 v bodě x = 1, |chyba| <= 0.007411,
 %                   n pro přesnost 1e-06 je 861, funkce integral dává -0.217774.

@@ -105,7 +105,7 @@ y_uzly = [1 2 0 3];
 x_cil = 1.5;
 NUMA_Script
 ```
-Výpis obsahuje `p(x) = 1 + 3.833333*x - 3.5*x^2 + 0.666667*x^3` a `p(1.5) = 1.125`.
+Výpis obsahuje `p(x) = 1 + 3.833333x − 3.5x² + 0.666667x³` a `p(1.5) = 1.125`.
 
 *Nelineární rovnice* (`sablona_rovnice.m`). Do `f` patří levá strana rovnice $f(x) = 0$, do `a` a `b` krajní body intervalu s kořenem. Metoda je `'auto'`, `'puleni'`, `'newton'`, `'iterace'` nebo `'regula'`. Zadání „s přesností na $p$ desetinných míst“ znamená `tol = 0.5*10^(-p)`. Když interval s kořenem není známý, řádek `hledat_interval = true` vypíše tabulku hodnot $f(x)$ od $-3$ do $3$ s krokem $0.5$ a intervaly, ve kterých $f$ mění znaménko. Jiný rozsah a krok nastaví řádky `hledat_od`, `hledat_do` a `hledat_krok`.
 ```
@@ -133,7 +133,7 @@ dg = @(x) -sin(x);
 x0 = 0.5;
 NUMA_Script
 ```
-Výpis obsahuje `g(x) = cos(x)` a `kořen x = 0.739069 ± 5e-05`.
+Výpis obsahuje `g(x) = cos x` a `kořen x = 0.739069 ± 5e-05`.
 
 *Metoda nejmenších čtverců* (`sablona_mnc.m`). Řádek `stupen` (1 je přímka, 2 parabola) nebo `baze` vedle bodů znamená metodu nejmenších čtverců. Bez nich skript body interpoluje. Jiný model se zadá jako `baze = {@(x) 1, @(x) exp(x)}` pro $y = a_1 + a_2 e^x$. Stejná hodnota $x$ se v `x_uzly` smí opakovat.
 ```
@@ -144,7 +144,7 @@ stupen = 1;
 x_cil = 2;
 NUMA_Script
 ```
-Výpis obsahuje `y(x) = 2.926724 + 0.643103*x`, `y(2) = 4.212931` a `reziduum ||r|| = 0.263105`.
+Výpis obsahuje `y(x) = 2.926724 + 0.643103x`, `y(2) = 4.212931` a `reziduum ||r|| = 0.263105`.
 
 Ve všech úlohách fungují nepovinné řádky `mist = 6` (počet desetinných míst ve výpisu, celé číslo od 0 do 15) a `graf = false` (bez grafu). U integrálu a rovnice zkrátí řádek `radku = 6` tabulky na první a poslední řádky. Když skript pozná úlohu špatně, určí ji řádek `uloha = 1`, `2`, `3` nebo `4`.
 

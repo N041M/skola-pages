@@ -18,4 +18,4 @@ metoda = 'auto';
 % graf = false;                    % bez grafu
 NUMA_Script
 % Očekávaný výstup: metoda Newtonův tvar s poměrnými diferencemi, p(3) = 0.455556,
-%                   koeficienty -1.977778, 7.527778, -4.205556, 0.655556.
+%                   koeficienty −1.977778, 7.527778, −4.205556, 0.655556.

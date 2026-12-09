@@ -15,5 +15,5 @@ x_cil = 2;                         % bod, ve kterém zadání chce hodnotu
 % mist = 6;                        % počet desetinných míst ve výpisu
 % graf = false;                    % bez grafu
 NUMA_Script
-% Očekávaný výstup: y(x) = 2.926724 + 0.643103*x, y(2) = 4.212931 a reziduum
+% Očekávaný výstup: y(x) = 2.926724 + 0.643103x, y(2) = 4.212931 a reziduum
 %                   ||r|| = 0.263105.

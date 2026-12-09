@@ -32,5 +32,5 @@ dg = @(x) cos(x)/(3*(-sin(x))^(2/3));     % první derivace g
 % graf = false;                    % bez grafu
 % pouzit_syms = false;             % když výpočet skončí chybou u příkazu sym
 NUMA_Script
-% Očekávaný výstup: metoda Newtonova metoda, x_0 = -1, kořen x = -0.928626 ± 1e-06,
+% Očekávaný výstup: metoda Newtonova metoda, x_0 = −1, kořen x = −0.928626 ± 1e-06,
 %                   počet kroků 4.
