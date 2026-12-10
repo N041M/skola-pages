@@ -141,8 +141,13 @@ end
 end
 
 function text = tela_funkci(h)
-% TELA_FUNKCI vrátí tělo anonymní funkce bez hlavičky @(x) a přidá těla zachycených funkcí.
-text = regexprep(func2str(h), '^@\(\w+\)', '');
+% TELA_FUNKCI vrátí tělo anonymní funkce bez hlavičky @(x) a její vázané proměnné a přidá
+% těla zachycených funkcí.
+text = func2str(h);
+casti = regexp(text, '^@\((\w+)\)\s*(.*)$', 'tokens', 'once');
+if ~isempty(casti)
+    text = regexprep(casti{2}, ['\<', casti{1}, '\>'], '');
+end
 info = functions(h);
 if isfield(info, 'workspace') && ~isempty(info.workspace)
     casti = cell(1, numel(info.workspace));
@@ -232,7 +237,7 @@ end
 % Hodnota v jednom bodě z definičního oboru úlohy ukáže, jestli funkce vrací jedno číslo.
 if isfield(S, 'hledat_interval') && isequal(S.hledat_interval, true)
     bod = volba_nebo(S, 'hledat_od', -3);
-elseif isfield(S, 'a') && isfield(S, 'b') && isfield(S, 'metoda') && any(strcmp(S_vse.metoda, {'obdelnik', 'zdvojovani_obdelnik'})) && isfinite(S.b - S.a)
+elseif isfield(S, 'a') && isfield(S, 'b') && isfinite(S.b - S.a) && ((isfield(S, 'metoda') && any(strcmp(S_vse.metoda, {'obdelnik', 'zdvojovani_obdelnik'}))) || (~isfield(S, 'metoda') && any(strcmp(jmena, 'd4f'))))
     bod = S.a + (S.b - S.a)/2;
 elseif isfield(S, 'a')
     bod = S.a;
@@ -535,7 +540,12 @@ if s_formuli
         [t, minus_M] = zpresni(@(t) -abs(dkf(t)), x_sit, kde);
         if -minus_M > M
             M = -minus_M;
-            x_M = round(t, mist);
+            t_r = round(t, mist);
+            if t_r >= a && t_r <= b && abs(t - t_r) <= 1e-9*max(1, abs(t))
+                x_M = t_r;
+            else
+                x_M = t;
+            end
         end
     end
     % Zadaný vzorec derivace se porovná s numerickou derivací, aby se odhalil překlep.
@@ -634,28 +644,34 @@ if s_formuli
         % a zapsaný s tolerancí. Výsledek se vypíše s tolika desetinnými místy, aby
         % zaokrouhlení spolu s odhadem chyby pro toto n nepřekročilo tol.
         krok = krok + 1;
-        h_tol = (b - a)/n_tol;
-        [x_tol, vahy_tol, nasobek_tol] = uzly_kvadratury(metoda, a, b, n_tol);
-        I_tol = soucet_kvadratury(f, x_tol, vahy_tol, nasobek_tol);
-        if isnan(I_tol)
-            V = [V, sprintf('  I pro n = %d nelze spočítat\n', n_tol)];
-            W = [W, sprintf('  POZOR: Pro n = %d nemá f v některém bodě reálnou konečnou hodnotu. Zvolte jinou metodu.\n', n_tol)];
-            P = [P, sprintf('\n%d) Integrál pro n = %d\n     Funkce f nemá v některém bodě reálnou konečnou hodnotu.\n', krok, n_tol)];
+        if ~isfinite(n_tol) || n_tol > 1e6
+            V = [V, sprintf('  I pro n = %d se nepočítá (příliš mnoho podintervalů)\n', n_tol)];
+            W = [W, sprintf('  POZOR: Pro přesnost %g vychází příliš velký počet podintervalů n = %d. Zvolte metodu ''zdvojovani'' nebo ''romberg''.\n', tol, n_tol)];
+            P = [P, sprintf('\n%d) Integrál pro n = %d\n     Počet podintervalů je příliš velký pro přímý výpočet součtu.\n', krok, n_tol)];
         else
-            rezerva = tol*(1 + 1e-12) - (b - a)/konst*M*h_tol^rad;
-            mist_I = mist;
-            while mist_I < 15 && abs(round(I_tol, mist_I) - I_tol) > rezerva
-                mist_I = mist_I + 1;
+            h_tol = (b - a)/n_tol;
+            [x_tol, vahy_tol, nasobek_tol] = uzly_kvadratury(metoda, a, b, n_tol);
+            I_tol = soucet_kvadratury(f, x_tol, vahy_tol, nasobek_tol);
+            if isnan(I_tol)
+                V = [V, sprintf('  I pro n = %d nelze spočítat\n', n_tol)];
+                W = [W, sprintf('  POZOR: Pro n = %d nemá f v některém bodě reálnou konečnou hodnotu. Zvolte jinou metodu.\n', n_tol)];
+                P = [P, sprintf('\n%d) Integrál pro n = %d\n     Funkce f nemá v některém bodě reálnou konečnou hodnotu.\n', krok, n_tol)];
+            else
+                rezerva = tol*(1 + 1e-12) - (b - a)/konst*M*h_tol^rad;
+                mist_I = mist;
+                while mist_I < 15 && abs(round(I_tol, mist_I) - I_tol) > rezerva
+                    mist_I = mist_I + 1;
+                end
+                % Při nejvýš šesti bodech se vypíše každý člen, jinak první tři a poslední dva.
+                cleny_tol = arrayfun(@(k) clen_kvadratury(vahy_tol(k), sprintf('f(%s_%d)', bod, k - 1)), 1:numel(x_tol), 'UniformOutput', false);
+                if numel(cleny_tol) > 6
+                    cleny_tol = [cleny_tol(1:3), {'...'}, cleny_tol(end-1:end)];
+                end
+                vzorec_tol = sprintf('I ~ %s*(%s)', nasobek_text, strjoin(cleny_tol, ' + '));
+                V = [V, sprintf('  I pro n = %d je %s ± %g\n', n_tol, cislo(I_tol, mist_I), tol)];
+                P = [P, sprintf('\n%d) Integrál pro n = %d\n     h = (%s - %s)/%d = %s\n', krok, n_tol, c(b), z(a), n_tol, c(h_tol)), ...
+                    zalom(sprintf('     %s = %s\n     I = %s ± %g\n', vzorec_tol, cislo(I_tol, mist_I), cislo(I_tol, mist_I), tol))];
             end
-            % Při nejvýš šesti bodech se vypíše každý člen, jinak první tři a poslední dva.
-            cleny_tol = arrayfun(@(k) clen_kvadratury(vahy_tol(k), sprintf('f(%s_%d)', bod, k - 1)), 1:numel(x_tol), 'UniformOutput', false);
-            if numel(cleny_tol) > 6
-                cleny_tol = [cleny_tol(1:3), {'...'}, cleny_tol(end-1:end)];
-            end
-            vzorec_tol = sprintf('I ~ %s*(%s)', nasobek_text, strjoin(cleny_tol, ' + '));
-            V = [V, sprintf('  I pro n = %d je %s ± %g\n', n_tol, cislo(I_tol, mist_I), tol)];
-            P = [P, sprintf('\n%d) Integrál pro n = %d\n     h = (%s - %s)/%d = %s\n', krok, n_tol, c(b), z(a), n_tol, c(h_tol)), ...
-                zalom(sprintf('     %s = %s\n     I = %s ± %g\n', vzorec_tol, cislo(I_tol, mist_I), cislo(I_tol, mist_I), tol))];
         end
         % Bez řádku n počítá skript s výchozím n = 10. Když zadání chce přesnost tol, upozorní,
         % že n = 10 na ni nestačí.
@@ -672,7 +688,11 @@ elseif zdvojeni
     obdelnik = strcmp(metoda, 'zdvojovani_obdelnik');
     if obdelnik
         znak = 'I';
-        Q_k = (b - a)*f((a + b)/2);
+        fs_0 = f((a + b)/2);
+        if imag(fs_0) ~= 0
+            error('Úloha 1: funkce f nemá v některém z bodů reálnou konečnou hodnotu.');
+        end
+        Q_k = (b - a)*fs_0;
     else
         znak = 'T';
         Q_k = (b - a)*(f(a) + f(b))/2;
@@ -686,9 +706,17 @@ elseif zdvojeni
         k = k + 1;
         h_k = (b - a)/2^k;
         if obdelnik
-            Q_k(k + 1) = h_k*sum(arrayfun(f, a + (1:2:2^(k+1)-1)*h_k/2));
+            f_nove = arrayfun(f, a + (1:2:2^(k+1)-1)*h_k/2);
+            if any(imag(f_nove) ~= 0)
+                error('Úloha 1: funkce f nemá v některém z bodů reálnou konečnou hodnotu.');
+            end
+            Q_k(k + 1) = h_k*sum(f_nove);
         else
-            Q_k(k + 1) = Q_k(k)/2 + h_k*sum(arrayfun(f, a + (1:2:2^k-1)*h_k));
+            f_nove = arrayfun(f, a + (1:2:2^k-1)*h_k);
+            if any(imag(f_nove) ~= 0)
+                error('Úloha 1: funkce f nemá v některém z bodů reálnou konečnou hodnotu.');
+            end
+            Q_k(k + 1) = Q_k(k)/2 + h_k*sum(f_nove);
         end
         rozdil = abs(Q_k(k + 1) - Q_k(k));
         rozdily(k + 1) = rozdil;
@@ -758,7 +786,11 @@ else
     while rozdil >= tol && i < 20
         i = i + 1;
         h_i = (b - a)/2^(i - 1);
-        R(i, 1) = R(i - 1, 1)/2 + h_i*sum(arrayfun(f, a + (1:2:2^(i-1)-1)*h_i));
+        f_nove = arrayfun(f, a + (1:2:2^(i-1)-1)*h_i);
+        if any(imag(f_nove) ~= 0)
+            error('Úloha 1: funkce f nemá v některém z bodů reálnou konečnou hodnotu.');
+        end
+        R(i, 1) = R(i - 1, 1)/2 + h_i*sum(f_nove);
         for k = 2:i
             R(i, k) = R(i, k - 1) + (R(i, k - 1) - R(i - 1, k - 1))/(4^(k - 1) - 1);
         end
@@ -779,9 +811,11 @@ else
     fb_c = f(b);
     fs_c = f(a + h_2);
     meritko_f = max(abs([fa_c, fb_c, fs_c]));
-    if abs(fa_c) <= 1e2*eps*meritko_f, fa_c = 0; end
-    if abs(fb_c) <= 1e2*eps*meritko_f, fb_c = 0; end
-    if abs(fs_c) <= 1e2*eps*meritko_f, fs_c = 0; end
+    if isfinite(meritko_f)
+        if abs(fa_c) <= 1e2*eps*meritko_f, fa_c = 0; end
+        if abs(fb_c) <= 1e2*eps*meritko_f, fb_c = 0; end
+        if abs(fs_c) <= 1e2*eps*meritko_f, fs_c = 0; end
+    end
     P = [P, zalom(sprintf('\n%d) První sloupec tabulky\n     R(i, 1) je lichoběžníková metoda s 2^(i-1) podintervaly.\n     R(1, 1) = (b - a)*(f(a) + f(b))/2 = (%s - %s)*(%s + %s)/2 = %s\n     R(i, 1) = R(i-1, 1)/2 + h_i*(součet f v nových bodech), kde h_i = (b - a)/2^(i-1)\n     Příklad: R(2, 1) = %s/2 + %s*%s = %s\n', ...
         krok, c(b), z(a), c(fa_c), z(fb_c), c(R(1, 1)), z(R(1, 1)), c(h_2), z(fs_c), c(R(2, 1))))];
 
@@ -1353,8 +1387,8 @@ if ~any(strcmp(metoda, [{'auto'}, klice]))
 end
 
 if isequal(hledat_interval, true)
-    if ~(hledat_od < hledat_do) || ~(hledat_krok > 0)
-        error('Úloha 3: pro hledání intervalu musí platit hledat_od < hledat_do a hledat_krok > 0.');
+    if ~(hledat_od < hledat_do) || ~isfinite(hledat_do - hledat_od) || ~(hledat_krok > 0)
+        error('Úloha 3: pro hledání intervalu musí platit hledat_od < hledat_do, konečná délka intervalu a hledat_krok > 0.');
     end
     x_h = hledat_od:hledat_krok:hledat_do;
     if x_h(end) < hledat_do - 1e-9*hledat_krok
@@ -1460,18 +1494,22 @@ if pouzit_syms && ~isempty(ver('symbolic')) && license('test', 'Symbolic_Toolbox
     end
 else
     % Zadaný vzorec derivace se porovná s numerickou derivací, aby se odhalil překlep.
-    x_k = linspace(a + 2e-3, b - 2e-3, 101);
-    kontroly = {'f''', df, @(x) (f(x + 1e-5) - f(x - 1e-5))/2e-5
-        'f''''', d2f, @(x) (f(x + 1e-3) - 2*f(x) + f(x - 1e-3))/1e-6
-        'g''', dg, @(x) (g(x + 1e-5) - g(x - 1e-5))/2e-5};
+    x_k = linspace(a + 4e-3, b - 4e-3, 101);
+    kontroly = {'f''', df, f, 1, 1e-5, @(x, k) (f(x + k) - f(x - k))/(2*k)
+        'f''''', d2f, f, 2, 1e-3, @(x, k) (f(x + k) - 2*f(x) + f(x - k))/k^2
+        'g''', dg, g, 1, 1e-5, @(x, k) (g(x + k) - g(x - k))/(2*k)};
     texty = {'', '', ''};
     varovani = {'', '', ''};
     for r = find(~cellfun(@isempty, kontroly(:, 2))).'
         texty{r} = predpis(kontroly{r, 2});
-        if (b - a) > 4e-3
+        if (b - a) > 8e-3
             vzorec = arrayfun(kontroly{r, 2}, x_k);
-            odchylka = max(abs(vzorec - arrayfun(kontroly{r, 3}, x_k)));
-            if odchylka > 1e-2*max(1, max(abs(vzorec)))
+            krok_d = kontroly{r, 5};
+            numericka = arrayfun(@(x) kontroly{r, 6}(x, krok_d), x_k);
+            nejistota = 2*max(abs(numericka - arrayfun(@(x) kontroly{r, 6}(x, 2*krok_d), x_k))) ...
+                + 16*eps*max(abs(arrayfun(kontroly{r, 3}, x_k)))/krok_d^kontroly{r, 4};
+            odchylka = max(abs(vzorec - numericka));
+            if odchylka > 1e-2*max(1, max(abs(vzorec))) + nejistota
                 varovani{r} = sprintf('  POZOR: Zadaná derivace %s se od numerické derivace liší až o %s. Zkontrolujte její vzorec.\n', kontroly{r, 1}, c(odchylka));
             end
         end
@@ -1580,6 +1618,7 @@ if bolzano
     while i < 200
         x_i = (a_i*f(b_i) - b_i*f(a_i))/(f(b_i) - f(a_i));
         if ~isfinite(x_i) || imag(x_i) ~= 0
+            T_r(i + 1, :) = [i, a_i, b_i, x_i, NaN, abs(x_i - x_minule)];
             regula_ok = false;
             break;
         end
@@ -1656,7 +1695,8 @@ if ma_newton
         i = i + 1;
         T_n(i + 1, :) = [i, x_i, f(x_i), df(x_i), rozdil];
     end
-    newton_ok = rozdil <= tol;
+    f_kon = T_n(end, 3);
+    newton_ok = rozdil <= tol && isfinite(f_kon) && imag(f_kon) == 0;
 end
 
 T_i = zeros(0, 3);
@@ -1701,10 +1741,12 @@ if ma_iteraci
     end
     % Zkontroluje, že uživatelem zadaná funkce g skutečně řeší rovnici f(x) = 0.
     f_meritko = max([1, max(abs(f_sit(isfinite(f_sit) & imag(f_sit) == 0)))]);
-    if rozdil <= tol && ~sestrojena && (~isfinite(f(x_i)) || imag(f(x_i)) ~= 0 || abs(f(x_i)) > max(1e-3, 1e3*tol)*f_meritko)
+    f_kon = f(x_i);
+    f_kon_ok = isfinite(f_kon) && imag(f_kon) == 0;
+    if rozdil <= tol && ~sestrojena && (~f_kon_ok || abs(f_kon) > max(1e-3, 1e3*tol)*f_meritko)
         g_nesedi = true;
     else
-        iterace_ok = rozdil <= tol;
+        iterace_ok = rozdil <= tol && f_kon_ok;
     end
 end
 
@@ -1955,7 +1997,8 @@ end
 % nepatří.
 nasly = find(dosahly);
 x_metod = arrayfun(@(k) tabulky{k}(end, 2 + 2*(k == 1 || k == 4)), nasly);
-nasly = nasly(abs(arrayfun(f, x_metod)) <= max(abs(fa), abs(fb)) & x_metod >= a & x_metod <= b);
+f_metod = arrayfun(f, x_metod);
+nasly = nasly(isfinite(f_metod) & imag(f_metod) == 0 & abs(f_metod) <= max(abs(fa), abs(fb)) & x_metod >= a & x_metod <= b);
 prehled = arrayfun(@(k) sprintf('%s %d', nazvy.(klice{k}), pocty_kroku(k)), nasly, 'UniformOutput', false);
 if ~any(dosahly)
     prehled = {'přesnosti nedosáhla žádná metoda'};
@@ -2261,7 +2304,7 @@ kroky = cell(1, m);
 for k = 1:m-1
     [~, p] = max(abs(G(k:m, k)));
     p = p + k - 1;
-    if G(p, k) == 0
+    if ~isfinite(G(p, k)) || G(p, k) == 0
         x = NaN(m, 1);
         text = '';
         return;
@@ -2311,7 +2354,7 @@ end
 x = zeros(m, 1);
 radky = cell(1, m);
 for j = m:-1:1
-    if G(j, j) == 0
+    if ~isfinite(G(j, j)) || G(j, j) == 0
         x = NaN(m, 1);
         text = '';
         return;
@@ -2528,7 +2571,7 @@ elseif abs(v) >= 1e10
 elseif v ~= 0 && abs(v) < 1 && mist - 1 - r > 15
     text = regexprep(sprintf('%.*e', max(mist - 1, 0), v), '\.?0+e', 'e');
 elseif v ~= 0 && abs(v) < 1
-    text = cislo(v, max(mist, mist - 1 - r));
+    text = cislo(v, max(mist, max(mist, 1) - 1 - r));
 else
     text = cislo(v, mist);
 end
@@ -2598,13 +2641,13 @@ pismeno = '[a-zA-ZáčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]'
 t = regexprep(t, '\.(?=[\^*/])', '');
 t = regexprep(t, '(?<![\w.])pi(?!\w)', 'π');
 [t, schovane] = schovej(t, '_\([^()]*\)', {});
-[t, schovane] = schovej(t, '(?<![\w.])\d+(\.\d+)?e[+-]?\d+', schovane);
+[t, schovane] = schovej(t, '(?<![\w.])\d+(\.\d+)?[eE][+-]?\d+', schovane);
 [t, schovane] = schovej(t, ['(?<=', pismeno, '{2})-(?=', pismeno, ')'], schovane);
 % Znaménko za operandem je binární a dostane mezery, jinak je to unární minus. Závorka
 % uvnitř [] v lookbehind a lookahead musí mít zpětné lomítko, protože regexprep
 % v MATLABu R2026b jinak vzor bez chyby přeskočí.
 operand = sprintf('(?<=[\\w\\)''²³|π%c])', 3);
-t = regexprep(t, [operand, '-'], ' - ');
+t = regexprep(t, [operand, '- *'], ' - ');
 t = strrep(strrep(t, ' - ', ' − '), '-', '−');
 t = regexprep(t, [operand, '\+(?=[\w\(π−', char(2), '])'], ' + ');
 t = papir_funkce(t);
@@ -2775,7 +2818,7 @@ if nargin < 3
     zapsano = struct();
 end
 info = functions(h);
-if strcmp(info.type, 'simple')
+if ~strcmp(info.type, 'anonymous')
     text = sprintf('%s = @(x) %s(x);\n', jmeno, info.function);
     zapsano.(jmeno) = h;
     return;
@@ -2906,7 +2949,8 @@ if any(strcmp(metoda, {'obdelnik', 'lichobeznik', 'simpson'}))
         kod = [kod, sprintf('chyba = (b - a)/%d*M*h^%d;\nn_presne = ((b - a)^%d*M/(%d*tol))^(1/%d);\n%s\n', konst, rad, rad + 1, konst, rad, n_radek)];
         kod = [kod, sprintf('fprintf(''M%d = %%.10g, |chyba| <= %%.10g, n_tol = %%d\\n'', M, chyba, n_tol);\n', rad)];
         uzly_tol = regexprep(uzly_kod, {'\<n\>', '\<h\>', '\<I\>'}, {'n_tol', 'h_tol', 'I_tol'});
-        kod = [kod, sprintf('\n%% 3) Integrál pro n = n_tol\nh_tol = (b - a)/n_tol;\n%sfprintf(''I pro n_tol = %%.10g\\n'', I_tol);\n', uzly_tol)];
+        uzly_tol_ods = ['    ', strrep(uzly_tol(1:end-1), newline, [newline, '    ']), newline];
+        kod = [kod, sprintf('\n%% 3) Integrál pro n = n_tol\nif isfinite(n_tol) && n_tol <= 1e6\n    h_tol = (b - a)/n_tol;\n%s    fprintf(''I pro n_tol = %%.10g\\n'', I_tol);\nend\n', uzly_tol_ods)];
     end
 elseif strcmp(metoda, 'zdvojovani') || strcmp(metoda, 'zdvojovani_obdelnik')
     kod = [kod, sprintf('tol = %s;\n\n%% Zdvojnásobování počtu podintervalů\n', kod_cislo(tol))];
@@ -2940,7 +2984,7 @@ switch volba
             kod = [kod, sprintf('\n%% 2) Hornerovo schéma v bodě x_cil\np_cil = a(end);\nfor k = n:-1:1\n    p_cil = p_cil*x_cil + a(k);\nend\nfprintf(''p(%%.10g) = %%.10g\\n'', x_cil, p_cil);\n')];
         end
     case 'lagrange'
-        kod = [kod, sprintf('\n%% 1) Koeficienty polynomu (přes poměrné diference bez ztráty přesnosti)\nm = numel(x_uzly);\nD = zeros(m, m);\nD(:, 1) = y_uzly(:);\nfor k = 2:m\n    for i = k:m\n        D(i, k) = (D(i, k - 1) - D(i - 1, k - 1))/(x_uzly(i) - x_uzly(i - k + 1));\n    end\nend\nc = diag(D).'';\nstupen = 0;\nfor k = 1:m-1\n    if abs(c(k + 1))*(max(x_uzly) - min(x_uzly))^k >= 1e-12*max(abs(y_uzly))\n        stupen = k;\n    end\nend\nc_s = c.*((0:m-1) <= stupen);\na = c_s(m);\nfor k = m-1:-1:1\n    a = conv(a, [1, -x_uzly(k)]);\n    a(end) = a(end) + c_s(k);\nend\na = fliplr(a);\nvaha = max(abs(x_uzly)).^(0:m-1);\na = a.*((0:m-1) <= stupen & abs(a).*vaha >= 1e-12*max(abs(a).*vaha));\nfprintf(''Koeficienty a_0..a_%%d: %%s\\n'', m - 1, num2str(a, ''%%.10g ''));\n')];
+        kod = [kod, sprintf('\n%% 1) Koeficienty polynomu (přes poměrné diference bez ztráty přesnosti)\nm = numel(x_uzly);\nD = zeros(m, m);\nD(:, 1) = y_uzly(:);\nfor k = 2:m\n    for i = k:m\n        D(i, k) = (D(i, k - 1) - D(i - 1, k - 1))/(x_uzly(i) - x_uzly(i - k + 1));\n    end\nend\nc = diag(D).'';\nstupen = 0;\nfor k = 1:m-1\n    if c(k + 1) ~= 0 && abs(c(k + 1))*(max(x_uzly) - min(x_uzly))^k >= 1e-12*max(abs(y_uzly))\n        stupen = k;\n    end\nend\nc_s = c.*((0:m-1) <= stupen);\na = c_s(m);\nfor k = m-1:-1:1\n    a = conv(a, [1, -x_uzly(k)]);\n    a(end) = a(end) + c_s(k);\nend\na = fliplr(a);\nvaha = max(abs(x_uzly)).^(0:m-1);\na = a.*((0:m-1) <= stupen & abs(a).*vaha >= 1e-12*max(abs(a).*vaha));\nfprintf(''Koeficienty a_0..a_%%d: %%s\\n'', m - 1, num2str(a, ''%%.10g ''));\n')];
         if ma_cil
             kod = [kod, sprintf('\n%% 2) Hodnota polynomu v bodě x_cil Lagrangeovými bázovými polynomy\nl = zeros(1, m);\nfor j = 1:m\n    ostatni = x_uzly([1:j-1, j+1:m]);\n    l(j) = prod(x_cil - ostatni)/prod(x_uzly(j) - ostatni);\nend\np_cil = sum(y_uzly.*l);\nfprintf(''p(%%.10g) = %%.10g\\n'', x_cil, p_cil);\n')];
         end
@@ -2949,7 +2993,7 @@ switch volba
         if ma_cil
             kod = [kod, sprintf('\n%% 2) Hodnota v bodě x_cil Hornerovým schématem\np_cil = c(m);\nfor k = m-1:-1:1\n    p_cil = p_cil*(x_cil - x_uzly(k)) + c(k);\nend\nfprintf(''p(%%.10g) = %%.10g\\n'', x_cil, p_cil);\n')];
         end
-        kod = [kod, sprintf('\n%% Převod Newtonova tvaru na koeficienty a_0..a_n\nstupen = 0;\nfor k = 1:m-1\n    if abs(c(k + 1))*(max(x_uzly) - min(x_uzly))^k >= 1e-12*max(abs(y_uzly))\n        stupen = k;\n    end\nend\nc_s = c.*((0:m-1) <= stupen);\na = c_s(m);\nfor k = m-1:-1:1\n    a = conv(a, [1, -x_uzly(k)]);\n    a(end) = a(end) + c_s(k);\nend\na = fliplr(a);\nvaha = max(abs(x_uzly)).^(0:m-1);\na = a.*((0:m-1) <= stupen & abs(a).*vaha >= 1e-12*max(abs(a).*vaha));\nfprintf(''Koeficienty a_0..a_%%d: %%s\\n'', m - 1, num2str(a, ''%%.10g ''));\n')];
+        kod = [kod, sprintf('\n%% Převod Newtonova tvaru na koeficienty a_0..a_n\nstupen = 0;\nfor k = 1:m-1\n    if c(k + 1) ~= 0 && abs(c(k + 1))*(max(x_uzly) - min(x_uzly))^k >= 1e-12*max(abs(y_uzly))\n        stupen = k;\n    end\nend\nc_s = c.*((0:m-1) <= stupen);\na = c_s(m);\nfor k = m-1:-1:1\n    a = conv(a, [1, -x_uzly(k)]);\n    a(end) = a(end) + c_s(k);\nend\na = fliplr(a);\nvaha = max(abs(x_uzly)).^(0:m-1);\na = a.*((0:m-1) <= stupen & abs(a).*vaha >= 1e-12*max(abs(a).*vaha));\nfprintf(''Koeficienty a_0..a_%%d: %%s\\n'', m - 1, num2str(a, ''%%.10g ''));\n')];
     case 'splajn'
         kod = [kod, sprintf('\n%% 1) Soustava pro koeficienty přirozeného kubického splajnu\n[x_uzly, poradi] = sort(x_uzly);\ny_uzly = y_uzly(poradi);\nm = numel(x_uzly);\nn = m - 1;\nA_s = zeros(4*n);\nr_s = zeros(4*n, 1);\nradek = 0;\nfor j = 1:n\n    sl = 4*(j - 1) + (1:4);\n    for t = [j, j + 1]\n        radek = radek + 1;\n        A_s(radek, sl) = x_uzly(t).^(0:3);\n        r_s(radek) = y_uzly(t);\n    end\nend\nfor j = 2:n\n    t = x_uzly(j);\n    sl = 4*(j - 2) + (1:8);\n    radek = radek + 1;\n    A_s(radek, sl) = [0, 1, 2*t, 3*t^2, 0, -1, -2*t, -3*t^2];\n    radek = radek + 1;\n    A_s(radek, sl) = [0, 0, 2, 6*t, 0, 0, -2, -6*t];\nend\nA_s(radek + 1, 1:4) = [0, 0, 2, 6*x_uzly(1)];\nA_s(radek + 2, end-3:end) = [0, 0, 2, 6*x_uzly(m)];\nkoef = reshape(A_s\\r_s, 4, n).'';\nvahy = (max(abs([x_uzly(1:n); x_uzly(2:m)])).'').^(0:3);\nkoef = koef.*(abs(koef).*vahy >= 1e-12*max(abs(koef).*vahy, [], 2));\nfor j = 1:n\n    fprintf(''s_%%d(x) na <%%.10g, %%.10g>: a = %%.10g, b = %%.10g, c = %%.10g, d = %%.10g\\n'', j - 1, x_uzly(j), x_uzly(j + 1), koef(j, 1), koef(j, 2), koef(j, 3), koef(j, 4));\nend\n')];
         if ma_cil

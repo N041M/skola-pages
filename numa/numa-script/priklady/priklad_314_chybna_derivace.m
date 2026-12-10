@@ -12,7 +12,7 @@ d2f = @(x) cos(x);
 pouzit_syms = false;
 NUMA_Script
 % Očekávaný výstup: metoda půlení intervalu, kořen x = 0.739105 ± 5e-05 a řádek „POZOR:
-%                   Zadaná derivace f' se od numerické derivace liší až o 1.680777.
+%                   Zadaná derivace f' se od numerické derivace liší až o 1.678606.
 %                   Zkontrolujte její vzorec.“
 % Řádek pouzit_syms = false je tu proto, že se Symbolic Math Toolboxem skript zadané
 % derivace nepoužije.
